@@ -1,0 +1,9650 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/static/woff2/SUIT.css" rel="stylesheet">
+
+<title>대학민국의 통근시간</title>
+
+<title>TIME IN TRANSIT</title>
+
+<meta name="description" content="통근시간의 변화와 이동이 개인의 일상 및 삶의 질에 미치는 영향을 탐구하는 인터랙티브 데이터 시각화 프로젝트">
+<meta name="author" content="정지현">
+<meta name="keywords" content="통근시간, 데이터 시각화, 통근환경, 삶의 질">
+
+<style>
+
+<style>
+
+
+/* 기본 설정 */
+
+:root{
+    --ink:#f5f5f0;
+    --story-left:4.5vw;
+}
+
+*{
+    box-sizing:border-box;
+}
+
+html,body{
+    margin:0;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:#000;
+    color:var(--ink);
+    font-family:"SUIT",sans-serif;
+}
+
+button,input{
+    font:inherit;
+}
+
+button{
+    color:inherit;
+    cursor:pointer;
+}
+
+[hidden]{
+    display:none !important;
+}
+
+#app,#stage{
+    position:relative;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:#000;
+}
+
+#viz{
+    width:100%;
+    height:100%;
+    display:block;
+    transform:scale(1.13);
+    transform-origin:center center;
+}
+
+.svg-sans,.svg-serif{
+    font-family:"SUIT",sans-serif;
+}
+
+
+/* 인물 선택 화면 */
+
+#personaPicker{
+    position:absolute;
+    inset:0;
+    z-index:200;
+    background:#000;
+    color:#fff;
+    overflow:hidden;
+}
+
+.persona-eyebrow,
+.persona-heading{
+    display:none;
+}
+
+.persona-description{
+    position:absolute;
+    top:auto;
+    bottom:8%;
+    left:50%;
+    transform:translateX(-50%);
+    width:100%;
+    margin:0;
+    text-align:center;
+    font-size:24px;
+    font-weight:500;
+    color:#fff;
+    z-index:20;
+    pointer-events:none;
+    text-shadow:0 2px 20px #000;
+}
+.persona-grid{
+    position:absolute;
+    inset:0;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    width:100%;
+    height:100%;
+}
+
+.persona-card{
+    position:relative;
+    width:100%;
+    height:100%;
+    min-height:0;
+    padding:0;
+    border:0;
+    border-radius:0;
+    background:#111;
+    color:#fff;
+    overflow:hidden;
+    text-align:left;
+}
+
+.persona-photo{
+    position:absolute;
+    inset:0;
+    background-size:cover;
+    background-position:center;
+    filter:grayscale(85%) brightness(.48) contrast(.9);
+    transition:filter .65s ease,transform 1.2s ease;
+}
+
+.persona-card:hover .persona-photo,
+.persona-card:focus-visible .persona-photo{
+    filter:grayscale(0%) brightness(1) contrast(1.05);
+    transform:scale(1.035);
+}
+
+.persona-shade{
+    position:absolute;
+    inset:0;
+    background:linear-gradient(
+        to bottom,
+        rgba(0,0,0,.45) 0%,
+        transparent 22%,
+        transparent 42%,
+        rgba(0,0,0,.85) 100%
+    );
+    pointer-events:none;
+}
+
+.persona-card-content{
+    position:absolute;
+    top:9%;
+    bottom:auto;
+    left:8%;
+    right:8%;
+    z-index:2;
+    transition:transform .4s ease;
+}
+
+
+.persona-name{
+    font-size:clamp(24px,2.8vw,48px);
+    font-weight:600;
+    letter-spacing:-.04em;
+    margin-bottom:18px;
+}
+
+.persona-route{
+    font-size:16px;
+    margin-bottom:10px;
+    transition:opacity .3s ease;
+}
+
+.persona-transport{
+    font-size:13px;
+    color:#ccc;
+}
+
+.persona-card-content p{
+    font-size:14px;
+    color:#ddd;
+    margin-top:18px;
+}
+
+.persona-card-arrow{
+    position:absolute;
+    top:9%;
+bottom:auto;
+    right:8%;
+    font-size:28px;
+    opacity:0;
+    transition:opacity .3s ease;
+    z-index:3;
+}
+
+.persona-card:hover .persona-card-arrow{
+    opacity:1;
+}
+
+.persona-disclaimer{
+    position:absolute;
+    bottom:2%;
+    left:0;
+    width:100%;
+    margin:0;
+    text-align:center;
+    font-size:10px;
+    color:#aaa;
+    z-index:20;
+    pointer-events:none;
+}
+
+
+/* 인물 선택 화면 경로 그래픽 */
+
+.persona-route-graphic{
+    position:absolute;
+    top:40%;
+    left:5%;
+    width:90%;
+    z-index:4;
+    pointer-events:none;
+    opacity:0;
+    transition:opacity .35s ease;
+}
+
+.persona-route-graphic svg{
+    display:block;
+    width:100%;
+    overflow:visible;
+    filter:drop-shadow(0 2px 8px #000);
+}
+
+.route-line{
+    fill:none;
+    stroke:#fff;
+    stroke-width:1.4;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+    stroke-dasharray:1;
+    stroke-dashoffset:1;
+    transition:stroke-dashoffset .9s ease;
+}
+
+.route-start,.route-end{
+    fill:#fff;
+}
+
+.route-end-ring{
+    fill:none;
+    stroke:#fff;
+    stroke-width:1;
+}
+
+.persona-route-graphic text{
+    fill:#fff;
+    font-family:"SUIT",sans-serif;
+    font-size:12px;
+    font-weight:500;
+}
+
+.route-end,
+.route-end-ring,
+.route-end-label{
+    opacity:0;
+    transition:opacity .25s ease;
+}
+
+.persona-card:hover .persona-route-graphic,
+.persona-card:focus-visible .persona-route-graphic{
+    opacity:1;
+}
+
+.persona-card:hover .route-line,
+.persona-card:focus-visible .route-line{
+    stroke-dashoffset:0;
+}
+
+.persona-card:hover .route-end,
+.persona-card:hover .route-end-ring,
+.persona-card:hover .route-end-label,
+.persona-card:focus-visible .route-end,
+.persona-card:focus-visible .route-end-ring,
+.persona-card:focus-visible .route-end-label{
+    opacity:1;
+    transition-delay:.75s;
+}
+
+
+/* 다큐멘터리 */
+
+.documentary{
+    position:absolute;
+    inset:0;
+    z-index:20;
+    background:#000;
+    overflow:hidden;
+}
+
+.doc-media{
+    position:absolute;
+    inset:0;
+    overflow:hidden;
+}
+
+.doc-media img,
+.doc-media video{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:none;
+}
+
+.doc-media img.ready,
+.doc-media video.ready{
+    display:block;
+}
+
+.doc-media img.globe{
+    object-fit:contain;
+   
+}
+
+
+
+#docKicker,
+#docTitle,
+#docNote,
+#docStart{
+    display:none !important;
+}
+
+.doc-content{
+    position:absolute;
+    left:0;
+    right:0;
+    bottom:10%;
+    width:85%;
+    max-width:1000px;
+    margin:0 auto;
+    text-align:center;
+    color:#fff;
+}
+
+#docNarration{
+    font-family:"SUIT",sans-serif;
+    font-size:20px;
+    font-weight:400;
+    line-height:1.7;
+    letter-spacing:-.02em;
+    max-width:850px;
+    margin:0 auto;
+    color:#fff;
+    text-shadow:0 2px 8px rgba(0,0,0,.9);
+    word-break:keep-all;
+    white-space:pre-line;
+}
+.documentary.enter .doc-content{
+    animation:subtitleIn 1.2s ease both;
+}
+
+.documentary.enter .doc-media{
+    animation:docZoom 1.05s cubic-bezier(.2,.75,.2,1) both;
+}
+
+@keyframes subtitleIn{
+    from{opacity:0;}
+    to{opacity:1;}
+}
+
+@keyframes docZoom{
+    from{
+        opacity:.35;
+        transform:scale(1.19);
+    }
+    to{
+        opacity:1;
+        transform:scale(1);
+    }
+}
+
+#viz.data-enter{
+    animation:dataIn .65s cubic-bezier(.2,.75,.2,1) both;
+}
+
+@keyframes dataIn{
+    from{
+        opacity:0;
+        transform:scale(.48);
+    }
+    to{
+        opacity:1;
+        transform:scale(1.13);
+    }
+}
+
+
+/* 데이터 시각화 제목 및 나레이션 */
+
+#stageInfo{
+    position:absolute;
+    z-index:5;
+    top:10%;
+    left:var(--story-left);
+    width:24%;
+    text-align:left;
+    pointer-events:none;
+}
+
+#stageTitle{
+    margin:0;
+    font-size:clamp(18px, 2vw, 28px);
+    font-weight:600;
+    line-height:1.25;
+    letter-spacing:-.035em;
+    word-break:keep-all;
+}
+
+#dataNarration{
+    position:absolute;
+    z-index:6;
+    top:10%;
+    left:var(--story-left);
+    width:35%;
+max-width:520px;
+    text-align:left;
+    font-size:clamp(12px, 1.1vw, 16px);
+    line-height:1.8;
+    color:#ccc;
+    white-space:pre-line;
+    word-break:keep-all;
+    pointer-events:none;
+}
+
+#stageInfo:has(+ #dataNarration:not([hidden])){
+    position:relative;
+}
+
+#stageInfo:not([hidden]) + #dataNarration{
+    position:relative;
+    margin-top:12px;
+}
+
+#stageInfo:not([hidden]) ~ #viz{
+    position:absolute;
+    inset:0;
+}
+
+
+/* 툴팁 */
+
+#tooltip{
+    position:absolute;
+    z-index:50;
+    min-width:160px;
+    max-width:260px;
+    padding:12px 14px;
+    background:#f5f5f0;
+    color:#111;
+    opacity:0;
+    transform:translateY(5px);
+    pointer-events:none;
+    transition:opacity .12s ease,transform .12s ease;
+}
+
+#tooltip.show{
+    opacity:1;
+    transform:translateY(0);
+}
+
+.tooltip-title{
+    font-size:11px;
+    color:#777;
+    margin-bottom:8px;
+}
+
+.tooltip-number{
+    font-size:32px;
+}
+
+.tooltip-number small{
+    font-size:13px;
+    margin-left:3px;
+}
+
+.tooltip-sub{
+    font-size:10px;
+    color:#777;
+    margin-top:7px;
+}
+
+
+/* 경주 재생 및 속도 조절 */
+
+.network-controls{
+    display:none;
+    position:absolute;
+    left:50%;
+    bottom:calc(1.5% + 38px);
+    z-index:120;
+    transform:translateX(-50%);
+    align-items:center;
+    gap:24px;
+    padding:14px 18px;
+    border:1px solid #333;
+    border-radius:18px;
+    background:#111114;
+}
+
+.network-controls button{
+    min-width:112px;
+    height:44px;
+    border:1px solid #444;
+    border-radius:999px;
+    padding:0 18px;
+    background:#f5f5f0;
+    color:#111;
+    font-size:13px;
+    font-weight:600;
+}
+
+.speed-control{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    color:#aaa;
+    font-size:12px;
+}
+
+.speed-control input{
+    width:210px;
+    accent-color:#fff;
+    cursor:pointer;
+}
+
+#networkSpeedValue{
+    width:60px;
+    color:#fff;
+    font-size:13px;
+    text-align:right;
+    font-weight:600;
+}
+
+
+/* 하단 페이지 이동 */
+
+.story-nav{
+    position:absolute;
+    left:5%;
+    right:5%;
+    bottom:1.5%;
+    width:auto;
+    display:flex;
+    align-items:center;
+    gap:16px;
+    z-index:50;
+}
+.story-nav button{
+    border:0;
+    background:transparent;
+    color:#fff;
+    font-size:26px;
+    width:32px;
+    height:36px;
+}
+
+.story-nav button:disabled{
+    opacity:.2;
+    cursor:default;
+}
+
+.story-track{
+    flex:1;
+    width:auto;
+    height:2px;
+    background:rgba(255,255,255,.25);
+    position:relative;
+    overflow:hidden;
+}
+
+.story-track span{
+    display:block;
+    height:100%;
+    background:#ddd;
+    transition:width .3s ease;
+}
+
+
+/* 환경음 */
+
+.sound-tools{
+    display:none !important;
+}
+
+.sound-tools button,
+.compare-panel button{
+    border:1px solid #444;
+    background:#111;
+    color:#ccc;
+    border-radius:20px;
+    font-size:11px;
+    padding:8px 11px;
+}
+
+.sound-tools button[aria-pressed="true"]{
+    color:#fff;
+    border-color:#aaa;
+}
+
+
+/* 세계 통근시간 비교 */
+
+#comparePanel{
+    position:absolute;
+    z-index:10;
+    left:var(--story-left);
+    top:17%;
+    width:25%;
+    max-width:360px;
+    font-size:12px;
+    line-height:1.55;
+    color:#ddd;
+}
+
+.compare-label{
+    font-size:14px;
+    color:#aaa;
+    margin-bottom:10px;
+    word-break:keep-all;
+}
+
+#compareResult{
+    white-space:pre-line;
+    font-size:15px;
+    font-weight:600;
+    margin-bottom:12px;
+}
+
+.comparison-values{
+    font-size:20px;
+    font-weight:500;
+    line-height:1.7;
+}
+
+.comparison-diff{
+    margin:12px 0;
+    font-size:clamp(40px,5vw,80px);
+    font-weight:700;
+    line-height:1.1;
+    letter-spacing:-.05em;
+    transition:color .35s ease;
+}
+
+#compareResult{
+    white-space:normal;
+}
+
+.comparison-values{
+    font-size:16px;
+    line-height:1.7;
+    margin-bottom:24px;
+}
+
+.comparison-desc{
+    font-size:14px;
+    line-height:1.5;
+    color:#aaa;
+    word-break:keep-all;
+}
+
+.comparison-desc{
+    font-size:14px;
+    font-weight:400;
+    color:#bbb;
+    word-break:keep-all;
+}
+
+.country-selected circle{
+    stroke:#fff !important;
+    stroke-width:3 !important;
+}
+
+#compareResult:empty + #compareReset{
+    display:none;
+}
+
+
+/* 엔딩 */
+
+#personaEnding{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:12px;
+    margin-top:28px;
+}
+
+.persona-ending-button{
+    background:rgba(0,0,0,.65);
+    border:1px solid #777;
+    color:#fff;
+    padding:15px 22px;
+    border-radius:999px;
+    font-size:14px;
+    transition:background .2s,color .2s;
+}
+
+.persona-ending-button:hover{
+    background:#fff;
+    color:#000;
+}
+
+
+/* 작은 화면 대응 */
+
+@media(max-width:800px){
+
+    .sound-tools{
+        top:12px;
+        right:12px;
+    }
+
+    .story-nav{
+        bottom:14px;
+        left:12px;
+    }
+
+    .network-controls{
+        bottom:65px;
+    }
+
+    .speed-control input{
+        width:100px;
+    }
+
+    #comparePanel{
+        bottom:65px;
+    }
+
+}
+
+
+/* 모션 감소 설정 */
+
+@media(prefers-reduced-motion:reduce){
+
+    .documentary.enter .doc-content,
+    .documentary.enter .doc-media,
+    #viz.data-enter{
+        animation:none;
+    }
+
+}
+
+
+/* 군중 사진 위 데이터 시각화 */
+
+#crowdOverlay {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.crowd-marker {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid transparent;
+    transform: translate(-50%, -50%);
+    background: var(--marker-color);
+    pointer-events: auto;
+    cursor: pointer;
+    transition:
+        scale .2s ease,
+        border-color .2s ease;
+}
+
+.crowd-marker:hover {
+    scale: 1.3;
+    border-color: #fff;
+    z-index: 10;
+}
+
+.crowd-time {
+    position: absolute;
+    left: 24px;
+    bottom: 13px;
+    color: #fff;
+    font-family: "SUIT", sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    text-shadow: 0 2px 8px #000;
+}
+
+.crowd-marker.is-persona {
+    background: #fff;
+}
+
+.crowd-marker.is-persona .crowd-time {
+    font-weight: 700;
+}
+
+.doc-content {
+    z-index: 6;
+    pointer-events: none;
+}
+
+.doc-content button {
+    pointer-events: auto;
+}
+
+/* 대학생 지역별 통학시간 지도 */
+
+.student-map-region {
+    cursor: pointer;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+        transform .3s cubic-bezier(.2,.75,.2,1),
+        opacity .3s ease,
+        stroke .2s ease;
+}
+
+.student-map-region.is-active {
+    transform: scale(1.15);
+    stroke: #ffffff;
+    stroke-width: 1.5;
+    filter: drop-shadow(0 5px 15px #000);
+    pointer-events: none;
+}
+
+.compare-label{
+    font-size:clamp(14px,1.1vw,18px);
+    line-height:1.7;
+    color:#ccc;
+    margin-bottom:0;
+}
+
+#compareResult{
+    margin-top:clamp(50px,12vh,150px);
+    white-space:normal;
+}
+
+.comparison-values{
+    font-size:clamp(17px,1.5vw,24px);
+    line-height:1.8;
+    color:#fff;
+    margin-bottom:20px;
+}
+
+.comparison-diff{
+    font-size:clamp(48px,5vw,85px);
+    font-weight:700;
+    line-height:1.15;
+    margin:0;
+}
+
+#comparePanel .comparison-desc,
+#compareReset{
+    display:none !important;
+}
+
+.comparison-phrase{
+    font-size:clamp(16px,1.4vw,22px);
+    font-weight:500;
+    line-height:1.5;
+    color:#ddd;
+}
+
+#comparePanel .comparison-diff{
+    margin:8px 0;
+    font-size:clamp(48px,5vw,85px);
+    line-height:1.1;
+}
+/* 통합 인트로 화면 */
+
+#personaPicker{
+    cursor:pointer;
+}
+
+#personaPicker .persona-description,
+#personaPicker .persona-disclaimer{
+    display:none !important;
+}
+
+#personaPicker .persona-grid{
+    display:block;
+}
+
+.intro-cover{
+    position:absolute;
+    inset:0;
+    overflow:hidden;
+    background:#111;
+}
+
+.intro-background{
+    position:absolute;
+    inset:0;
+    background-size:cover;
+    background-position:center;
+    opacity:0;
+    transition:opacity .8s ease;
+}
+
+.intro-background.active{
+    opacity:1;
+}
+
+
+
+.intro-main{
+    position:absolute;
+    inset:0;
+    z-index:2;
+}
+
+.intro-heading{
+    position:absolute;
+    top:9%;
+    left:var(--story-left);
+}
+
+.intro-eyebrow{
+    font-size:14px;
+    color:#aaa;
+    margin-bottom:30px;
+}
+
+.intro-title{
+    font-size:clamp(32px, 3.6vw, 56px);
+    font-weight:500;
+    letter-spacing:-.055em;
+}
+
+.intro-subtitle{
+    margin-top:16px;
+    font-size:16px;
+    color:#bbb;
+}
+
+
+
+.intro-start{
+    position:absolute;
+    right:6%;
+    bottom:6%;
+    font-size:18px;
+    color:#fff;
+}
+
+/* 연도별 타임라인 */
+
+.intro-timeline{
+    position:absolute;
+    --timeline-inset:5vw;
+    left:var(--timeline-inset);
+    right:5%;
+    bottom:10%;
+    top:auto;
+    width:auto;
+    height:180px;
+    max-width:none;
+    margin:0;
+    background:transparent;
+    display:block;
+}
+.intro-years{
+    position:absolute;
+    inset:0;
+    display:grid;
+    grid-template-columns:repeat(8,1fr);
+    border-right:1px dashed #ffffff25;
+    pointer-events:none;
+}
+
+.intro-year-point{
+    position:relative;
+    width:100%;
+    height:100%;
+    border-left:1px dashed #ffffff25;
+}
+
+.intro-year-point::before{
+    display:none;
+}
+
+.intro-year-number{
+    position:absolute;
+    top:auto;
+    bottom:-35px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:clamp(14px,1.5vw,24px);
+    font-weight:400;
+    color:#ccc;
+}
+
+.intro-phases{
+    position:absolute;
+    inset:0;
+    z-index:2;
+}
+
+.intro-phases::after{
+    content:"";
+    position:absolute;
+    left:0;
+    right:0;
+    top:125px;
+    height:2px;
+    background:linear-gradient(
+        90deg,
+        #526DEB 0%,
+        #68A9E8 35%,
+        #75D4DF 65%,
+        #A8E5D3 100%
+    );
+    pointer-events:none;
+}
+
+.intro-phase{
+    position:absolute;
+    height:125px;
+    background:transparent;
+    border-radius:0;
+    border-left:1px dashed rgba(255,255,255,.22);
+    color:#fff;
+    cursor:pointer;
+    transition:opacity .3s ease;
+}
+
+.intro-phase:nth-child(1){
+    top:0;
+    left:0 !important;
+    width:calc(50% - 4px) !important;
+}
+
+.intro-phase:nth-child(2){
+    top:0;
+    left:50% !important;
+    width:calc(25% - 4px) !important;
+}
+
+.intro-phase:nth-child(3){
+    top:0;
+    left:75% !important;
+    width:25% !important;
+}
+
+.intro-phase::before{
+    content:"";
+    display:block;
+    position:absolute;
+    left:-4px;
+    bottom:-5px;
+    width:8px;
+    height:8px;
+    border-radius:50%;
+    background:#8DDAD8;
+    z-index:3;
+    transition:box-shadow .3s ease;
+}
+
+.intro-phase-info{
+    position:absolute;
+    inset:0 !important;
+    transform:none;
+    width:100%;
+    padding:12px 20px;
+    text-align:left;
+    white-space:normal;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+}
+
+.intro-phase-name{
+    font-size:clamp(18px,1.8vw,30px);
+    font-weight:600;
+    letter-spacing:-.04em;
+    margin-bottom:10px;
+    color:#fff;
+    word-break:keep-all;
+}
+
+.intro-phase-label{
+    font-size:clamp(11px,1vw,15px);
+    font-weight:400;
+    color:#555;
+}
+.intro-phase:hover{
+    background:transparent;
+    color:#fff;
+    transform:none;
+}
+
+.intro-phase:hover::before{
+    background:#fff;
+    box-shadow:0 0 14px #8DDAD8;
+}
+
+.intro-phase:hover .intro-phase-label{
+    color:#fff;
+}
+
+#storyNav button{
+    display:none;
+}
+
+/* 타임라인 호버 정보 */
+
+.intro-memo{
+    position:absolute;
+    left:calc(var(--story-left) - var(--timeline-inset));
+    bottom:calc(100% + 8px);
+    width:max-content;
+    padding:0;
+    background:transparent;
+    color:#fff;
+    opacity:0;
+    transform:translateY(6px);
+    transition:opacity .3s ease, transform .3s ease;
+    pointer-events:none;
+    z-index:10;
+}
+
+.intro-memo.is-active{
+    opacity:1;
+    transform:translateY(0);
+}
+
+.intro-memo-index{
+    font-size:11px;
+    font-weight:500;
+    letter-spacing:.12em;
+    color:#9DDDD8;
+    margin-bottom:10px;
+}
+
+.intro-memo-title{
+    font-size:24px;
+    font-weight:500;
+    letter-spacing:-.03em;
+    margin-bottom:8px;
+}
+
+.intro-memo-detail{
+    font-size:14px;
+    font-weight:400;
+    color:rgba(255,255,255,.85);
+}
+#endingFooter{
+    position:absolute;
+    left:4.5%;
+    right:4.5%;
+    bottom:7%;
+    display:none;
+    justify-content:space-between;
+    align-items:flex-end;
+    font-size:12px;
+    line-height:1.7;
+    color:rgba(255,255,255,.65);
+    z-index:20;
+    pointer-events:none;
+}
+
+#stage:has(#endingCredit) #endingFooter{
+    display:flex;
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+</head>
+
+<body>
+
+<div id="app">
+
+<div id="stage">
+
+<!-- 페르소나 선택 -->
+
+<section id="personaPicker">
+
+    <div class="persona-eyebrow">
+        TIME IN TRANSIT
+    </div>
+
+    <h1 class="persona-heading">
+        한 사람, 세 개의 출근길.
+    </h1>
+
+    <div class="persona-description">
+        김서연씨의 지난 8년을 통해, 변화하는 이동의 기록을 살펴봅니다.
+    </div>
+
+    <div class="persona-grid" id="personaGrid"></div>
+
+    <div class="persona-disclaimer">
+        등장인물과 개인별 통근시간은 서로 다른 통근 환경을 설명하기 위한 가상 설정입니다.
+    </div>
+
+</section>
+
+<!-- 다큐멘터리 이미지 장면 -->
+
+<section class="documentary" id="documentary" hidden>
+
+    <div class="doc-media">
+
+        <img id="docImage" alt="">
+
+        <video
+            id="docVideo"
+            muted
+            playsinline
+            loop
+            preload="metadata"
+        ></video>
+
+    </div>
+
+    <div class="doc-shade"></div>
+    <div id="crowdOverlay"></div>
+
+    <div class="doc-content">
+
+        <div id="docKicker" class="doc-kicker"></div>
+
+        <h1 id="docTitle"></h1>
+
+        <p id="docNarration"></p>
+
+        <p id="docNote" class="doc-note"></p>
+
+        <button
+            type="button"
+            id="docStart"
+            class="doc-start"
+        >
+            시작하기 ›
+        </button>
+
+        <div id="personaEnding" hidden></div>
+
+    </div>
+
+</section>
+
+<!-- 데이터 화면 -->
+
+<div class="stage-info" id="stageInfo" hidden>
+    <h2 id="stageTitle"></h2>
+</div>
+
+<aside
+    id="dataNarration"
+    class="data-narration"
+    hidden
+></aside>
+
+<svg
+    id="viz"
+    viewBox="0 0 1200 700"
+    preserveAspectRatio="xMidYMid meet"
+></svg>
+<div id="endingFooter">
+    <div>
+        Designed & Developed by 정지현 · 2026
+    </div>
+    <div style="text-align:right">
+        Data Sources<br>
+        통계청 · 한국노동연구원 · 한국부동산원 · OECD<br>
+        근로환경조사 · 부·울·경 사회조사 · 부산연구
+    </div>
+</div>
+<div id="tooltip"></div>
+
+<!-- 서울 경주 재생 및 속도 -->
+
+<div class="network-controls" id="networkControls">
+
+    <button type="button" id="replayNetworkBtn">
+        ↻ 다시 재생
+    </button>
+
+    <div class="speed-control">
+
+        <span>속도</span>
+
+        <input
+            type="range"
+            id="networkSpeedRange"
+            min="0.1"
+            max="1"
+            step="0.1"
+            value="0.3"
+        >
+
+        <span id="networkSpeedValue">
+            0.3×
+        </span>
+
+    </div>
+
+</div>
+
+<!-- 세계 국가 간 비교 -->
+
+<div class="compare-panel" id="comparePanel" hidden>
+
+    <div class="compare-label">
+        다른 나라의 데이터를 클릭해서 한국과 비교해보세요
+    </div>
+
+    <div id="compareResult"></div>
+
+    <button type="button" id="compareReset">
+        선택 해제
+    </button>
+
+</div>
+
+<!-- 화면 하단 진행 표시 -->
+
+<nav class="story-nav" id="storyNav" hidden>
+
+    <button type="button" id="storyPrev">‹</button>
+
+    <span id="storyCount"></span>
+
+    <div class="story-track">
+        <span id="storyProgress"></span>
+    </div>
+
+    <button type="button" id="storyNext">›</button>
+
+</nav>
+
+<!-- 사운드 -->
+
+<div class="sound-tools" id="soundTools" hidden>
+
+    <button
+        type="button"
+        id="soundToggle"
+        aria-pressed="false"
+    >
+        환경음 OFF
+    </button>
+
+</div>
+
+<audio id="ambientAudio" loop preload="none"></audio>
+
+</div>
+</div>
+
+<script>
+
+(()=>{
+
+/* =====================================
+   BASIC SETTINGS
+===================================== */
+
+const NS="http://www.w3.org/2000/svg";
+
+const byId=id=>document.getElementById(id);
+
+const svg=byId("viz");
+const stage=byId("stage");
+const tooltip=byId("tooltip");
+
+const documentary=byId("documentary");
+const docImage=byId("docImage");
+const docVideo=byId("docVideo");
+const ambient=byId("ambientAudio");
+
+const networkControls=byId("networkControls");
+
+const C={
+    blue1:"#9333FF",
+    blue2:"#345CFF",
+    cyan:"#00C8FF",
+    green:"#00D478",
+    yellow:"#FFD600",
+    orange:"#FF7900",
+    pink:"#FF008C",
+    ink:"#f5f5f0",
+    muted:"#8d8d88",
+    line:"#333330"
+};
+
+let activePersona=null;
+let SCENES=[];
+let sceneIndex=0;
+
+let animationId=null;
+let localAdvance=null;
+let arrowGroup=null;
+
+let networkSpeed=.3;
+
+let voiceEnabled=false;
+let soundEnabled=false;
+
+let activeMediaToken=0;
+
+let selected=[];
+
+let lastNavigation=0;
+let wheelSum=0;
+let lastWheel=0;
+
+
+/* =====================================
+   PERSONA
+===================================== */
+
+
+const PERSONAS = [
+    {
+        id: "jimin",
+        name: "김서연",
+        age: 23,
+        period: "2019–2022",
+        job: "대학생",
+        route: "부산 강서구 → 부산대학교",
+        region: "부산",
+        regionAverage: 62,
+        transport: "지하철",
+        minutes: 62,
+        description: "부산에서의 대학생활",
+        portrait: "assets/seoyeon_2019.jpg",
+
+        morning:
+            "2019년, 서연 씨는 부산대학교에 입학했습니다.<br>부산 강서구에 위치한 본가에서 학교까지 통학을 시작합니다.",
+
+        transit:
+            "코로나19로 비대면 수업이 이어졌지만, 2022년부터 다시 본격적인 통학을 시작합니다.",
+
+        people:
+    "강서구청역에서 부산대역까지, 서연 씨는 하루 62분을 통학에 사용합니다. <br>다른 부산권 대학생들의 통학시간과 비교해 볼까요?",
+
+        seoul:
+    "같은 학교에 다니더라도 각자의 통학길은 다릅니다. 부산대학교 학생들의 통학시간을 살펴봅니다.",
+
+        korea:
+            "대한민국의 지역별 이동시간에는 어떤 차이가 있을까요?",
+
+        world:
+            "세계의 사람들은 하루에 얼마나 많은 시간을 이동에 사용하고 있을까요?",
+
+        evening:
+            "수업을 마친 서연 씨는 다시 집으로 향합니다."
+    },
+
+    {
+        id: "seoyeon",
+        name: "김서연",
+        age: 24,
+        period: "2023–2024",
+        job: "인턴 · 직장인",
+        route: "경기 안산 → 서울 사당",
+        region: "경기",
+        regionAverage: 73,
+        transport: "지하철",
+        minutes: 150,
+        description: "서울에서의 첫 직장",
+        portrait: "assets/seoyeon.jpg",
+
+        morning:
+            "2023년, 대학을 졸업한 서연 씨는 서울 사당역 인근의 기업에 인턴으로 입사합니다.",
+
+        transit:
+            "서울의 주거비를 감당하기 어려웠던 서연 씨는 4호선을 따라 집을 찾다가 안산에 자리를 잡았습니다. <br>그렇게 긴 출퇴근이 시작되었습니다.",
+
+        people:
+            "서연 씨는 하루 150분을 출퇴근에 사용합니다. 다른 수도권 통근자들의 이동시간은 어떨까요?",
+
+        seoul:
+            "서연 씨가 매일 향하는 도시, 서울. 하지만 각자의 출근길에 사용되는 시간은 모두 다릅니다.",
+
+        korea:
+            "일자리와 주거지의 거리가 멀어지면서 수도권의 통근환경도 변화하고 있습니다.",
+
+        world:
+            "장시간 통근은 대한민국만의 문제일까요? 세계의 통근시간을 살펴봅니다.",
+
+        evening:
+            "업무를 마친 서연 씨는 다시 4호선에 올라 안산으로 향합니다."
+    },
+
+    {
+        id: "hyunwoo",
+        name: "김서연",
+        age: 26,
+        period: "2025–2026",
+        job: "직장인",
+        route: "서울 관악구 → 서울 사당",
+        region: "서울",
+        regionAverage: 78,
+        transport: "자동차",
+        minutes: 60,
+        description: "변화하는 주거와 이동환경",
+        portrait: "assets/seoyeon_2028.jpg",
+
+        morning:
+            "인턴과 이직을 거친 끝에 서연씨는 2025년, 역삼동에 위치한 기업으로 이직한 뒤 자동차를 구매하고,<br>관악구의 청년주택에 당첨되어 서울로 이사합니다.",
+
+        transit:
+            "직장과 집의 거리는 가까워졌지만, 출근 시간대의 교통체증은 여전히 존재합니다.",
+
+        people:
+            "서연 씨의 하루 왕복 통근시간은 60분으로 줄어들었습니다.",
+
+        seoul:
+    "집과 직장의 거리가 가까워진 서연 씨.<br>같은 도시 안에서도 출근길에 걸리는 시간은 얼마나 다를까요?",
+
+        korea:
+            "대한민국의 통근환경은 지난 시간 동안 어떻게 변화했을까요?",
+
+        world:
+            "세계의 통근환경과 삶의 질을 함께 비교해 봅니다.",
+
+        evening:
+            "서연 씨는 이전보다 조금 일찍 집에 도착합니다.<br>이동시간이 줄어든 만큼, 자신의 일상을 위한 시간이 생겼습니다."
+    }
+];
+
+
+
+/* =====================================
+   STATISTICS
+
+   기존 통계값 유지.
+   개인 페르소나는 통계 표본에 포함하지 않음.
+===================================== */
+
+const SEOUL_AVERAGE=86;
+
+function getTransportAverage(p = activePersona){
+
+    return p.id === "hyunwoo" ? 73 : 120;
+
+}
+
+function getTransportName(p = activePersona){
+
+    return p.id === "hyunwoo" ? "자가용" : "지하철";
+
+}
+
+const KOREA_AVERAGE=62;
+
+
+/* 부산대학교 학생 왕복 통학시간 분포 */
+
+const BUSAN_STUDENT_DATA = [
+    {minutes:0, count:2},
+    {minutes:5, count:4},
+    {minutes:10, count:11},
+    {minutes:15, count:5},
+    {minutes:20, count:6},
+    {minutes:30, count:8},
+    {minutes:40, count:4},
+    {minutes:60, count:3},
+    {minutes:70, count:2},
+    {minutes:75, count:1},
+    {minutes:90, count:1},
+    {minutes:100, count:3},
+    {minutes:120, count:7},
+    {minutes:150, count:1},
+    {minutes:180, count:2}
+];
+
+const BUSAN_STUDENT_SAMPLE =
+    BUSAN_STUDENT_DATA.flatMap(d =>
+        Array(d.count).fill(d.minutes)
+    );
+
+function isStudentPeriod(){
+    return activePersona?.id === "jimin";
+}
+
+function studentCommuteRepresentative(index,total){
+
+    const position = Math.floor(
+        (index + .5) / total
+        * BUSAN_STUDENT_SAMPLE.length
+    );
+
+    const base = BUSAN_STUDENT_SAMPLE[
+        Math.min(position, BUSAN_STUDENT_SAMPLE.length - 1)
+    ];
+
+    if(base === 0) return 0;
+
+    const spread = base <= 20 ? 2
+                 : base <= 60 ? 4
+                 : base <= 120 ? 7
+                 : 10;
+
+    const variation =
+        (Math.sin(index * 127.1 + 311.7) * 43758.5453);
+
+    const fraction = variation - Math.floor(variation);
+
+    return Math.max(1, Math.min(180,
+        Math.round(base + (fraction * 2 - 1) * spread)
+    ));
+}
+
+
+
+const SEOUL_COMMUTE_BINS=[
+
+    {share:14.7,roundTrip:15},
+
+    {share:19.8,roundTrip:45},
+
+    {share:32.1,roundTrip:75},
+
+    {share:6.8,roundTrip:105},
+
+    {share:21.3,roundTrip:150},
+
+    {share:3.9,roundTrip:210},
+
+    {share:1.4,roundTrip:270}
+
+];
+
+
+const REGION_DATA=[
+
+    {name:"서울",value:78,x:325,y:180},
+
+    {name:"경기",value:73,x:500,y:165},
+
+    {name:"인천",value:72,x:680,y:180},
+
+    {name:"강원",value:39,x:860,y:205},
+
+    {name:"충북",value:45,x:280,y:335},
+
+    {name:"충남",value:42,x:440,y:315},
+
+    {name:"세종",value:57,x:600,y:305},
+
+    {name:"대전",value:55,x:760,y:315},
+
+    {name:"경북",value:40,x:920,y:340},
+
+    {name:"전북",value:41,x:315,y:485},
+
+    {name:"전남",value:39,x:490,y:490},
+
+    {name:"광주",value:52,x:675,y:475},
+
+    {name:"대구",value:57,x:855,y:485},
+
+    {name:"경남",value:45,x:380,y:610},
+
+    {name:"부산",value:62,x:560,y:590},
+
+    {name:"울산",value:48,x:740,y:600},
+
+    {name:"제주",value:42,x:910,y:585}
+
+];
+
+
+const WORLD_DATA=[
+
+    {name:"KOREA",value:57,korea:true,x:600,y:350},
+
+    {name:"CHINA",value:47,x:760,y:185},
+
+    {name:"JAPAN",value:44,x:905,y:280},
+
+    {name:"UK",value:39,x:870,y:455},
+
+    {name:"MEXICO",value:39,x:730,y:565},
+
+    {name:"CHILE",value:39,x:555,y:580},
+
+    {name:"NETHERLANDS",value:32,x:405,y:545},
+
+    {name:"SWITZERLAND",value:31,x:285,y:430},
+
+    {name:"NORWAY",value:31,x:285,y:265},
+
+    {name:"CANADA",value:29,x:400,y:155},
+
+    {name:"GERMANY",value:28,x:545,y:155},
+
+    {name:"FRANCE",value:23,x:995,y:430},
+
+    {name:"USA",value:22,x:190,y:350},
+
+    {name:"SPAIN",value:21,x:410,y:355},
+
+    {name:"ITALY",value:21,x:770,y:360},
+
+    {name:"FINLAND",value:21,x:930,y:570}
+
+];
+
+
+/* =====================================
+   HELPERS
+===================================== */
+
+function clamp(value,min,max){
+
+    return Math.min(
+        max,
+        Math.max(min,value)
+    );
+
+}
+
+
+function seed(n){
+
+    const x=
+    Math.sin(n*12.9898)*43758.5453;
+
+    return x-Math.floor(x);
+
+}
+
+
+function el(tag,attrs={},parent=svg){
+
+    const node=
+    document.createElementNS(NS,tag);
+
+    Object.entries(attrs).forEach(([key,value])=>{
+
+        node.setAttribute(key,value);
+
+    });
+
+    parent.appendChild(node);
+
+    return node;
+
+}
+
+
+function alignSvgLeft(){
+    const groups = svg.querySelectorAll("[data-align-left]");
+    if(!groups.length) return;
+
+    const matrix = svg.getScreenCTM();
+    if(!matrix || !matrix.a) return;
+
+    const bounds = stage.getBoundingClientRect();
+    const inset = parseFloat(getComputedStyle(stage).getPropertyValue("--story-left"));
+    const screenX = bounds.left + window.innerWidth * inset / 100;
+
+    // 화면 기준선을 현재 SVG 좌표로 변환해 지정한 그룹의 가로 위치만 이동합니다.
+    const x = (screenX - matrix.e) / matrix.a;
+
+    groups.forEach(group=>{
+        group.setAttribute("transform", `translate(${x} 0)`);
+    });
+}
+
+function leftAlignedGroup(parent,attrs={}){
+    const group = el("g",{"data-align-left":"",...attrs},parent);
+    alignSvgLeft();
+    return group;
+}
+
+new ResizeObserver(alignSvgLeft).observe(stage);
+
+let leftAlignmentFrame;
+
+function alignDuringDataEnter(){
+    alignSvgLeft();
+    if(svg.getAnimations().some(animation=>
+        animation.animationName==="dataIn" && animation.playState==="running"
+    )){
+        leftAlignmentFrame = requestAnimationFrame(alignDuringDataEnter);
+    }
+}
+
+svg.addEventListener("animationstart",event=>{
+    if(event.target!==svg || event.animationName!=="dataIn") return;
+
+    cancelAnimationFrame(leftAlignmentFrame);
+    alignDuringDataEnter();
+});
+
+
+function txt(parent,x,y,value,attrs={}){
+
+    const scaledAttrs={...attrs};
+
+    if(
+        typeof scaledAttrs["font-size"]==="number"
+    ){
+
+        scaledAttrs["font-size"]*=1.25;
+
+    }
+
+    const node=el(
+        "text",
+        {x,y,...scaledAttrs},
+        parent
+    );
+
+    node.textContent=value;
+
+    return node;
+
+}
+
+
+function stopAnimation(){
+
+    if(animationId!==null){
+
+        cancelAnimationFrame(animationId);
+
+        animationId=null;
+
+    }
+
+}
+
+
+function clearViz(){
+
+    stopAnimation();
+
+    hideTooltip();
+
+    resetComparison();
+
+    svg.innerHTML="";
+
+    arrowGroup=null;
+
+    localAdvance=null;
+
+}
+
+
+function colorForMinutes(value){
+
+    if(value<30)return C.blue1;
+
+    if(value<60)return C.blue2;
+
+    if(value<90)return C.cyan;
+
+    if(value<120)return C.green;
+
+    if(value<180)return C.yellow;
+
+    if(value<240)return C.orange;
+
+    return C.pink;
+
+}
+
+
+function colorForRegionMinutes(value){
+
+    if(value<42)return C.blue1;
+
+    if(value<46)return C.blue2;
+
+    if(value<50)return C.cyan;
+
+    if(value<55)return C.green;
+
+    if(value<60)return C.yellow;
+
+    if(value<70)return C.orange;
+
+    return C.pink;
+
+}
+
+
+function colorForWorldMinutes(value){
+
+    if(value<24)return C.blue1;
+
+    if(value<29)return C.blue2;
+
+    if(value<34)return C.cyan;
+
+    if(value<40)return C.green;
+
+    if(value<45)return C.yellow;
+
+    if(value<50)return C.orange;
+
+    return C.pink;
+
+}
+
+function seoulCommuteRepresentative(index,total){
+
+    if(isStudentPeriod()){
+        return studentCommuteRepresentative(index,total);
+    }
+
+    // 지하철 이용자 통근시간 분포
+    const subwayShares = [
+        1.5, 7.0, 32.4, 9.8, 37.8, 8.8, 2.6
+    ];
+
+    // 자가용 이용자 통근시간 분포
+    const carShares = [
+        17.2, 29.2, 32.5, 3.7, 13.4, 2.4, 1.5
+    ];
+
+    const shares = activePersona.id === "hyunwoo"
+        ? carShares
+        : subwayShares;
+
+    const ranges = [
+        [0,30],
+        [30,60],
+        [60,90],
+        [90,120],
+        [120,180],
+        [180,240],
+        [240,300]
+    ];
+
+    const sum = shares.reduce((a,b)=>a+b,0);
+
+    const percentile =
+        (index + .5) / total * sum;
+
+    let cumulative = 0;
+
+    for(let i=0;i<shares.length;i++){
+
+        const previous = cumulative;
+
+        cumulative += shares[i];
+
+        if(percentile <= cumulative){
+
+            const [min,max] = ranges[i];
+
+            const position = clamp(
+                (percentile-previous)/shares[i],
+                0,1
+            );
+
+           return Math.min(240, clamp(
+    Math.round(
+        min+(max-min)*position
+    ),
+    Math.max(1,min),
+    max-1
+));
+
+        }
+
+    }
+
+    return 240;
+
+}
+
+/* =====================================
+   TOOLTIP
+===================================== */
+
+function getCommuteSurveyInfo(minutes){
+
+    const labels = [
+        "30분 미만",
+        "30–60분",
+        "60–90분",
+        "90–120분",
+        "120–180분",
+        "180–240분",
+        "240분 이상"
+    ];
+
+    const shares = activePersona.id === "hyunwoo"
+        ? [17.2,29.2,32.5,3.7,13.4,2.4,1.5]
+        : [1.5,7.0,32.4,9.8,37.8,8.8,2.6];
+
+    const limits = [30,60,90,120,180,240];
+
+    let index = limits.findIndex(v=>minutes<v);
+
+    if(index===-1) index=6;
+
+    return {
+        range:labels[index],
+        share:shares[index]
+    };
+}
+
+function showTooltip(event,title,minutes,subtitle){
+
+    if(
+        !isStudentPeriod() &&
+        title.includes("통근 분포 표본")
+    ){
+
+        const info = getCommuteSurveyInfo(minutes);
+        const transport = getTransportName();
+
+        tooltip.innerHTML = `
+            <div class="tooltip-title">
+                ${transport} 이용 통근자
+            </div>
+            <div class="tooltip-number">
+    ${minutes}<small>분</small>
+</div>
+
+<div style="font-size:13px;margin-top:8px;">
+    ${info.range} 구간 · 전체의 ${info.share}%
+</div>
+
+<div class="tooltip-sub">
+    통근시간 분포 기반 추정값 · 왕복 환산
+</div>
+        `;
+
+        tooltip.classList.add("show");
+        moveTooltip(event);
+
+        return;
+    }
+
+    tooltip.innerHTML=`
+
+        <div class="tooltip-title">
+            ${title}
+        </div>
+
+        <div class="tooltip-number">
+            ${minutes}<small>분</small>
+        </div>
+
+        <div class="tooltip-sub">
+            ${subtitle}
+        </div>
+
+    `;
+
+    tooltip.classList.add("show");
+
+    moveTooltip(event);
+
+}
+
+
+function moveTooltip(event){
+
+    const rect = stage.getBoundingClientRect();
+
+    const x = clamp(
+        event.clientX - rect.left + 14,
+        10,
+        Math.max(10, rect.width - tooltip.offsetWidth - 10)
+    );
+
+    const y = clamp(
+        event.clientY - rect.top + 14,
+        10,
+        Math.max(10, rect.height - tooltip.offsetHeight - 10)
+    );
+
+    tooltip.style.left = `${x}px`;
+    tooltip.style.top = `${y}px`;
+
+}
+
+
+function hideTooltip(){
+
+    tooltip.classList.remove("show");
+
+}
+
+
+/* =====================================
+   LEGENDS
+===================================== */
+
+const PERSONAL_LEGEND=[
+
+    [C.blue1,"< 30"],
+
+    [C.blue2,"30–60"],
+
+    [C.cyan,"60–90"],
+
+    [C.green,"90–120"],
+
+    [C.yellow,"120–180"],
+
+    [C.orange,"180–240"],
+
+    [C.pink,"240분 이상"]
+
+];
+
+
+const REGION_LEGEND=[
+
+    [C.blue1,"< 42"],
+
+    [C.blue2,"42–45"],
+
+    [C.cyan,"46–49"],
+
+    [C.green,"50–54"],
+
+    [C.yellow,"55–59"],
+
+    [C.orange,"60–69"],
+
+    [C.pink,"70+"]
+
+];
+
+
+const WORLD_LEGEND=[
+
+    [C.blue1,"< 24"],
+
+    [C.blue2,"24–28"],
+
+    [C.cyan,"29–33"],
+
+    [C.green,"34–39"],
+
+    [C.yellow,"40–44"],
+
+    [C.orange,"45–49"],
+
+    [C.pink,"50+"]
+
+];
+
+
+function drawHorizontalLegend(g,legend){
+
+    [...legend].reverse().forEach((d,i)=>{
+
+        const x=1015;
+        const y=245+i*38;
+
+        el("circle",{
+            cx:x,
+            cy:y,
+            r:5,
+            fill:d[0]
+        },g);
+
+        txt(g,x+14,y+4,d[1],{
+            class:"svg-sans",
+            "font-size":8,
+            fill:C.muted
+        });
+
+    });
+
+}
+
+
+function drawNetworkLegend(g){
+
+    [...PERSONAL_LEGEND]
+    .reverse()
+    .forEach((d,i)=>{
+
+        const x=1015;
+
+        const y=245+i*38;
+
+        el("circle",{
+
+            cx:x,
+
+            cy:y,
+
+            r:5,
+
+            fill:d[0]
+
+        },g);
+
+        txt(g,x+14,y+4,d[1],{
+
+            class:"svg-sans",
+
+            "font-size":8,
+
+            fill:C.muted
+
+        });
+
+    });
+
+}
+
+
+/* =====================================
+   COMMON ARROWS
+===================================== */
+
+function drawArrows(){
+
+    if(arrowGroup){
+
+        arrowGroup.remove();
+
+    }
+
+    arrowGroup=null;
+
+    if(
+
+        !activePersona||
+
+        SCENES[sceneIndex].kind==="story"
+
+    ){
+
+        return;
+
+    }
+
+    arrowGroup=el("g");
+
+    function arrow(x,label,handler){
+
+        const node=el("g",{
+
+            cursor:"pointer"
+
+        },arrowGroup);
+
+        el("rect",{
+
+            x:x-22,
+
+            y:353,
+
+            width:44,
+
+            height:55,
+
+            fill:"transparent"
+
+        },node);
+
+        txt(node,x,385,label,{
+
+            "text-anchor":"middle",
+
+            class:"svg-sans",
+
+            "font-size":34,
+
+            fill:"#ffffff",
+
+            "pointer-events":"none"
+
+        });
+
+        node.addEventListener("click",handler);
+
+    }
+
+    if(sceneIndex>0){
+
+        arrow(333,"‹",previousScene);
+
+    }
+
+    if(sceneIndex<SCENES.length-1){
+
+        arrow(867,"›",nextScene);
+
+    }
+
+}
+
+
+/* =====================================
+   BUBBLE PHYSICS
+
+   기존 버블 움직임 유지.
+   페르소나도 동일한 물리 계산에 참여.
+===================================== */
+
+function animateBubbles(items,options={}){
+
+    const centerX=options.centerX??600;
+
+    const centerY=options.centerY??365;
+
+    const centerForce=
+    options.centerForce??.00105;
+
+    const damping=options.damping??.9;
+
+    const pushForce=options.pushForce??.045;
+
+    const gap=options.gap??7;
+
+    const isActive=
+    options.isActive??(()=>true);
+
+
+    function animate(now){
+
+        if(!isActive()){
+
+            return;
+
+        }
+
+
+        items.forEach((p,index)=>{
+
+            if(p.hovered){
+
+                p.vx=0;
+
+                p.vy=0;
+
+                return;
+
+            }
+
+            p.vx+=(centerX-p.x)*centerForce;
+
+            p.vy+=(centerY-p.y)*centerForce;
+
+
+            p.vx+=Math.sin(
+
+                now*.00042+index*1.6
+
+            )*.0015;
+
+
+            p.vy+=Math.cos(
+
+                now*.00038+index*1.25
+
+            )*.004;
+
+        });
+
+
+        for(let i=0;i<items.length;i++){
+
+            for(let j=i+1;j<items.length;j++){
+
+                const a=items[i];
+
+                const b=items[j];
+
+                const dx=b.x-a.x;
+
+                const dy=b.y-a.y;
+
+                const dist=Math.max(
+
+                    .01,
+
+                    Math.hypot(dx,dy)
+
+                );
+
+                const minimum=a.r+b.r+gap;
+
+
+                if(dist<minimum){
+
+                    const push=
+
+                    (minimum-dist)*pushForce;
+
+
+                    if(!a.hovered){
+
+                        a.vx-=dx/dist*push;
+
+                        a.vy-=dy/dist*push;
+
+                    }
+
+
+                    if(!b.hovered){
+
+                        b.vx+=dx/dist*push;
+
+                        b.vy+=dy/dist*push;
+
+                    }
+
+                }
+
+            }
+
+        }
+
+
+        items.forEach(p=>{
+
+            const minX=p.r+95;
+
+            const maxX=1200-p.r-95;
+
+            const minY=p.r+130;
+
+            const maxY=625-p.r;
+
+
+            if(p.x<minX){
+
+                p.vx+=(minX-p.x)*.012;
+
+            }
+
+            if(p.x>maxX){
+
+                p.vx-=(p.x-maxX)*.012;
+
+            }
+
+            if(p.y<minY){
+
+                p.vy+=(minY-p.y)*.012;
+
+            }
+
+            if(p.y>maxY){
+
+                p.vy-=(p.y-maxY)*.012;
+
+            }
+
+
+            p.vx*=damping;
+
+            p.vy*=damping;
+
+
+            if(!p.hovered){
+
+                p.x+=p.vx;
+
+                p.y+=p.vy;
+
+            }
+
+
+            p.node.setAttribute(
+
+                "transform",
+
+                `translate(${p.x},${p.y})`
+
+            );
+
+        });
+
+
+        animationId=
+
+        requestAnimationFrame(animate);
+
+    }
+
+
+    animationId=
+
+    requestAnimationFrame(animate);
+
+}
+
+
+/* =====================================
+   03 / INDIVIDUAL BUBBLES
+
+   15개 대표 표본 + 선택한 인물 1명
+===================================== */
+
+function renderPeople(){
+
+    const g=el("g");
+
+    const people=[];
+
+
+    for(let i=0;i<15;i++){
+
+        people.push({
+
+            name:isStudentPeriod()
+    ?"부산권 대학교 통학 분포 표본"
+    :"서울 통근 분포 표본",
+
+            minutes:
+
+            seoulCommuteRepresentative(i,15),
+
+            isPersona:false
+
+        });
+
+    }
+
+
+    people.push({
+
+        name:activePersona.name,
+
+        minutes:activePersona.minutes,
+
+        isPersona:true
+
+    });
+
+
+    people.forEach(p=>{
+
+        p.r=
+
+        18+
+
+        Math.pow(
+
+            clamp(p.minutes/270,0,1),
+
+            .85
+
+        )*50;
+
+        p.color=
+
+        p.isPersona
+
+        ?"#ffffff"
+
+        :colorForMinutes(p.minutes);
+
+        p.vx=0;
+
+        p.vy=0;
+
+        p.hovered=false;
+
+    });
+
+
+    const ordered=
+
+    [...people].sort((a,b)=>b.r-a.r);
+
+
+    ordered.forEach((p,index)=>{
+
+        const angle=
+
+        seed(index*47+13)*Math.PI*2;
+
+
+        const distance=
+
+        25+seed(index*91+31)*190;
+
+
+        p.x=
+
+        p.isPersona
+
+        ?600
+
+        :600+Math.cos(angle)*distance;
+
+
+        p.y=
+
+        p.isPersona
+
+        ?375
+
+        :375+Math.sin(angle)*distance*.82;
+
+
+        p.vx=
+
+        (seed(index*151+7)-.5)*.4;
+
+
+        p.vy=
+
+        (seed(index*193+17)-.5)*.4;
+
+
+        const node=el("g",{
+
+            cursor:"pointer",
+
+            transform:`translate(${p.x},${p.y})`
+
+        },g);
+
+
+        p.node=node;
+
+
+        const circle=el("circle",{
+
+            cx:0,
+
+            cy:0,
+
+            r:p.isPersona?5:p.r,
+
+            fill:p.color,
+
+            stroke:p.isPersona?C.ink:"none",
+
+            "stroke-width":p.isPersona?2:0
+
+        },node);
+
+
+        p.circle=circle;
+
+
+        if(p.isPersona){
+
+            p.nameLabel=
+
+            txt(node,0,-5,p.name,{
+
+                "text-anchor":"middle",
+
+                class:"svg-sans",
+
+                "font-size":
+
+                clamp(p.r*.24,7,11),
+
+                "font-weight":600,
+
+                fill:"#000000",
+
+                opacity:0,
+
+                "pointer-events":"none"
+
+            });
+
+
+            p.valueLabel=
+
+            txt(node,0,14,`${p.minutes}분`,{
+
+                "text-anchor":"middle",
+
+                class:"svg-sans",
+
+                "font-size":
+
+                clamp(p.r*.33,9,17),
+
+                "font-weight":700,
+
+                fill:"#000000",
+
+                opacity:0,
+
+                "pointer-events":"none"
+
+            });
+
+        }
+
+        else if(p.r>=31){
+
+            txt(node,0,3,p.minutes,{
+
+                "text-anchor":"middle",
+
+                class:"svg-sans",
+
+                "font-size":8,
+
+                "font-weight":700,
+
+                fill:C.ink,
+
+                "pointer-events":"none"
+
+            });
+
+        }
+
+
+        node.addEventListener(
+
+            "pointerenter",
+
+            event=>{
+
+                p.hovered=true;
+
+                circle.setAttribute(
+
+                    "stroke",
+
+                    "#ffffff"
+
+                );
+
+                circle.setAttribute(
+
+                    "stroke-width",
+
+                    2
+
+                );
+
+                showTooltip(
+
+                    event,
+
+                    p.name,
+
+                    p.minutes,
+
+                    p.isPersona
+
+                    ?"가상 인물의 하루 왕복 통근시간"
+
+                    :"2015 서울 통근 분포 기반 대표값 · 왕복 환산"
+
+                );
+
+            }
+
+        );
+
+
+        node.addEventListener(
+
+            "pointermove",
+
+            moveTooltip
+
+        );
+
+
+        node.addEventListener(
+
+            "pointerleave",
+
+            ()=>{
+
+                p.hovered=false;
+
+                circle.setAttribute(
+
+                    "stroke-width",
+
+                    p.isPersona?2:0
+
+                );
+
+                hideTooltip();
+
+            }
+
+        );
+
+
+        node.addEventListener("click",event=>{
+
+            showTooltip(
+
+                event,
+
+                p.name,
+
+                p.minutes,
+
+                p.isPersona
+
+                ?"가상 인물의 하루 왕복 통근시간"
+
+                :"서울 통근 분포 기반 대표값"
+
+            );
+
+        });
+
+    });
+
+
+    /* 선택한 인물이 중앙에서 먼저 커짐 */
+
+    const personaPoint=
+
+    ordered.find(p=>p.isPersona);
+
+
+    ordered.forEach(p=>{
+
+        if(!p.isPersona){
+
+            p.node.setAttribute("opacity",0);
+
+        }
+
+    });
+
+
+    const start=performance.now();
+
+
+    function growPersona(now){
+
+        const elapsed=now-start;
+
+        const progress=
+
+        clamp(elapsed/1000,0,1);
+
+        const eased=
+
+        1-Math.pow(1-progress,3);
+
+
+        personaPoint.circle.setAttribute(
+
+            "r",
+
+            5+(personaPoint.r-5)*eased
+
+        );
+
+
+        const opacity=
+
+        clamp((progress-.25)*2,0,1);
+
+
+        personaPoint.nameLabel.setAttribute(
+
+            "opacity",
+
+            opacity
+
+        );
+
+
+        personaPoint.valueLabel.setAttribute(
+
+            "opacity",
+
+            opacity
+
+        );
+
+
+        const otherOpacity=
+
+        clamp((elapsed-550)/700,0,1);
+
+
+        ordered.forEach(p=>{
+
+            if(!p.isPersona){
+
+                p.node.setAttribute(
+
+                    "opacity",
+
+                    otherOpacity
+
+                );
+
+            }
+
+        });
+
+
+        if(elapsed<1250){
+
+            animationId=
+
+            requestAnimationFrame(growPersona);
+
+        }
+
+        else{
+
+            animateBubbles(ordered,{
+
+                centerY:375,
+
+                centerForce:.00115,
+
+                damping:.86,
+
+                pushForce:.055,
+
+                gap:5
+
+            });
+
+        }
+
+    }
+
+
+    animationId=
+
+    requestAnimationFrame(growPersona);
+
+
+    drawHorizontalLegend(g,PERSONAL_LEGEND);
+
+}
+
+
+/* =====================================
+   05 / INDIVIDUAL COMMUTE RACE
+
+   공식 분포 대표 표본 143개
+   + 선택된 가상 인물 1개
+
+   총 144개.
+===================================== */
+
+function renderNetwork(){
+
+    const g=el("g");
+
+    const cx=600;
+
+    const cy=390;
+
+    const outerR=225;
+
+
+    el("circle",{
+
+        cx,
+
+        cy,
+
+        r:outerR,
+
+        fill:"none",
+
+        stroke:C.line,
+
+        "stroke-width":1
+
+    },g);
+
+
+    const commuters=[];
+
+    const total=143;
+
+
+    for(let i=0;i<total;i++){
+
+        const angle=
+
+        Math.PI*2*i/total+
+
+        (seed(i+44)-.5)*.04;
+
+
+        commuters.push({
+
+            name:isStudentPeriod()
+    ?"부산권 대학교 통학 분포 표본"
+    :"서울 통근 분포 표본",
+            angle,
+
+            minutes:
+
+            seoulCommuteRepresentative(i,total),
+
+            baseRadius:
+
+            outerR-12-seed(i+700)*33,
+
+            isPersona:false
+
+        });
+
+    }
+
+
+    /* 페르소나도 같은 출발선에서 출발 */
+
+    commuters.push({
+
+        name:activePersona.name,
+
+        angle:-Math.PI/2,
+
+        minutes:activePersona.minutes,
+
+        baseRadius:outerR-12,
+
+        isPersona:true
+
+    });
+
+
+    const stackColumns=12;
+
+    const stackGapX=8.5;
+
+    const stackGapY=7.5;
+
+
+    function getStackPosition(index,totalCount){
+
+        const rows=
+
+        Math.ceil(totalCount/stackColumns);
+
+
+        const row=
+
+        Math.floor(index/stackColumns);
+
+
+        const col=
+
+        index%stackColumns;
+
+
+        const itemsInRow=
+
+        Math.min(
+
+            stackColumns,
+
+            totalCount-row*stackColumns
+
+        );
+
+
+        return{
+
+            x:
+
+            cx+
+
+            (col-(itemsInRow-1)/2)*stackGapX,
+
+            y:
+
+            cy+
+
+            (row-(rows-1)/2)*stackGapY
+
+        };
+
+    }
+
+
+    const sorted=
+
+    [...commuters].sort(
+
+        (a,b)=>b.minutes-a.minutes
+
+    );
+
+
+    sorted.forEach((p,index)=>{
+
+        const target=
+
+        getStackPosition(index,commuters.length);
+
+
+        p.targetX=target.x;
+
+        p.targetY=target.y;
+
+    });
+
+
+    /* 이동 경로는 도착 후에도 남김 */
+
+    commuters.forEach(p=>{
+
+        p.startX=
+
+        cx+Math.cos(p.angle)*p.baseRadius;
+
+
+        p.startY=
+
+        cy+Math.sin(p.angle)*p.baseRadius;
+
+
+        p.line=el("line",{
+
+            x1:p.startX,
+
+            y1:p.startY,
+
+            x2:p.targetX,
+
+            y2:p.targetY,
+
+            stroke:
+
+            p.isPersona?"#ffffff":"#bfd1e8",
+
+            "stroke-width":
+
+            p.isPersona?1.3:.55,
+
+            opacity:
+
+            p.isPersona?.8:.23,
+
+            "pointer-events":"none"
+
+        },g);
+
+    });
+
+
+    commuters.forEach(p=>{
+
+        p.dot=el("circle",{
+
+            cx:p.startX,
+
+            cy:p.startY,
+
+            r:p.isPersona?7:3.4,
+
+            fill:
+
+            p.isPersona
+
+            ?"#ffffff"
+
+            :colorForMinutes(p.minutes),
+
+            cursor:"pointer"
+
+        },g);
+
+
+        p.dot.addEventListener(
+
+            "pointerenter",
+
+            event=>{
+
+                p.dot.setAttribute(
+
+                    "r",
+
+                    p.isPersona?9:6
+
+                );
+
+                showTooltip(
+
+                    event,
+
+                    p.name,
+
+                    p.minutes,
+
+                    p.isPersona
+
+                    ?"가상 인물의 왕복 통근시간"
+
+                    :"2015 서울 통근 분포 대표값"
+
+                );
+
+            }
+
+        );
+
+
+        p.dot.addEventListener(
+
+            "pointermove",
+
+            moveTooltip
+
+        );
+
+
+        p.dot.addEventListener(
+
+            "pointerleave",
+
+            ()=>{
+
+                p.dot.setAttribute(
+
+                    "r",
+
+                    p.isPersona?7:3.4
+
+                );
+
+                hideTooltip();
+
+            }
+
+        );
+
+    });
+
+
+    const personaPoint=
+
+    commuters.find(p=>p.isPersona);
+
+
+    const personaLabel=
+
+    txt(
+
+        g,
+
+        personaPoint.startX,
+
+        personaPoint.startY-16,
+
+        `${activePersona.name} · ${activePersona.minutes}분`,
+
+        {
+
+            "text-anchor":"middle",
+
+            class:"svg-sans",
+
+            "font-size":10,
+
+            "font-weight":700,
+
+            fill:"#ffffff",
+
+            "pointer-events":"none"
+
+        }
+
+    );
+
+
+    let finished=false;
+
+
+    commuters.forEach(p=>{
+
+        p.dot.addEventListener("click",()=>{
+
+            if(finished){
+
+                nextScene();
+
+            }
+
+        });
+
+    });
+
+
+    const startTime=performance.now();
+
+    let virtualElapsed=0;
+
+    let lastFrameTime=startTime;
+
+
+    const networkEnd=
+
+    Math.max(
+
+        ...commuters.map(
+
+            p=>900+p.minutes*15
+
+        )
+
+    );
+
+
+    function animate(now){
+
+        const delta=now-lastFrameTime;
+
+        lastFrameTime=now;
+
+        virtualElapsed+=delta*networkSpeed;
+
+
+        commuters.forEach(p=>{
+
+
+            const duration=
+
+            900+p.minutes*15;
+
+
+            const progress=
+
+            clamp(
+
+                virtualElapsed/duration,
+
+                0,
+
+                1
+
+            );
+
+
+            const x=
+
+            p.startX+
+
+            (p.targetX-p.startX)*progress;
+
+
+            const y=
+
+            p.startY+
+
+            (p.targetY-p.startY)*progress;
+
+
+            p.dot.setAttribute("cx",x);
+
+            p.dot.setAttribute("cy",y);
+
+
+            if(p.isPersona){
+
+                personaLabel.setAttribute("x",x);
+
+                personaLabel.setAttribute("y",y-16);
+
+            }
+
+        });
+
+
+        if(virtualElapsed<networkEnd){
+
+            animationId=
+
+            requestAnimationFrame(animate);
+
+        }
+
+        else{
+
+            commuters.forEach(p=>{
+
+                p.dot.setAttribute(
+
+                    "cx",
+
+                    p.targetX
+
+                );
+
+                p.dot.setAttribute(
+
+                    "cy",
+
+                    p.targetY
+
+                );
+
+            });
+
+
+            animationId=null;
+
+            finished=true;
+
+        }
+
+    }
+
+
+    animationId=
+
+    requestAnimationFrame(animate);
+
+
+    drawNetworkLegend(g);
+
+}
+
+
+/* =====================================
+   06 / SEOUL AVERAGE
+
+   페르소나를 평균 산출에 포함하지 않음.
+===================================== */
+
+
+function renderSeoulAverage(){
+
+    const average = getTransportAverage();
+    const transport = getTransportName();
+    const personal = activePersona.minutes;
+
+    const g = el("g");
+
+ function drawBubble(x, value, label, color, textColor){
+
+    const y = 355;
+
+    const circle = el("circle",{
+        cx:x,
+        cy:y,
+        r:0,
+        fill:color,
+        cursor:"pointer"
+    },g);
+
+    const nameLabel = txt(g,x,y-12,label,{
+        "text-anchor":"middle",
+        "font-size":12,
+        "font-weight":600,
+        fill:textColor,
+        opacity:0,
+        "pointer-events":"none"
+    });
+
+    const numberLabel = txt(g,x,y+23,"0분",{
+        "text-anchor":"middle",
+        "font-size":29,
+        "font-weight":700,
+        fill:textColor,
+        opacity:0,
+        "pointer-events":"none"
+    });
+
+    const start = performance.now();
+    const msPerMinute = 40;
+
+    function animate(now){
+
+        if(!circle.isConnected) return;
+
+        const current = Math.min(
+            value,
+            (now-start)/msPerMinute
+        );
+
+        circle.setAttribute(
+            "r",
+            72 * Math.sqrt(current/120)
+        );
+
+        numberLabel.textContent =
+            `${Math.round(current)}분`;
+
+        const opacity = clamp((current-15)/25,0,1);
+
+        nameLabel.setAttribute("opacity",opacity);
+        numberLabel.setAttribute("opacity",opacity);
+
+        if(current < value){
+            requestAnimationFrame(animate);
+        }
+    }
+
+    requestAnimationFrame(animate);
+
+ 
+}
+    drawBubble(
+        470,personal,activePersona.name,
+        "#ffffff","#000000"
+    );
+
+        drawBubble(
+        730,average,transport+" 평균",
+        colorForMinutes(average),
+        "#222222"
+    );
+
+    const diff = personal - average;
+
+    txt(g,600,535,
+        diff === 0
+        ? "평균과 동일합니다."
+        : `김서연씨의 통근 시간은 조사 평균보다 ${Math.abs(diff)}분 ${diff > 0 ? "깁니다." : "짧습니다."}`,{
+        "text-anchor":"middle",
+        "font-size":16,
+        fill:C.ink
+    });
+
+    txt(g,600,560,
+        "2025년 전국 통근시간 분포 기반 추정값 · 왕복 환산",{
+        "text-anchor":"middle",
+        "font-size":9,
+        fill:C.muted
+    });
+}
+
+/* =====================================
+   08 / REGION BUBBLES
+
+   기존 17개 지역
+   + 선택된 페르소나의 흰색 원
+===================================== */
+
+function renderRegions(startImmediately=false){
+
+    const g=el("g");
+
+
+const comparisonData = activePersona.id === "seoyeon"
+    ? [
+        {name:"같은 시·군",value:47.2,x:410,y:220},
+        {name:"경기 → 경기",value:95.8,x:600,y:200},
+        {name:"경기 → 인천",value:116.0,x:790,y:270},
+        {name:"경기 → 서울",value:134.6,x:410,y:440},
+        {name:"경기 → 기타 지역",value:164.6,x:790,y:460}
+    ]
+    : REGION_DATA;
+
+const regions = comparisonData.map(r=>({
+    ...r,
+    isPersona:false
+}));
+
+
+    /* 별도 UI가 아닌 기존 버블 속에 직접 추가 */
+
+    regions.push({
+
+        name:activePersona.name,
+
+        value:activePersona.minutes,
+
+        x:600,
+
+        y:365,
+
+        isPersona:true
+
+    });
+
+
+    let mode="compare";
+
+
+    const ranked=
+
+    [...regions].sort(
+
+        (a,b)=>b.value-a.value
+
+    );
+
+
+    ranked.forEach((region,index)=>{
+
+        const columns=4;
+
+        const rows=
+
+        Math.ceil(regions.length/columns);
+
+
+        const row=
+
+        Math.floor(index/columns);
+
+
+        const col=
+
+        index%columns;
+
+
+        const itemsInRow=
+
+        Math.min(
+
+            columns,
+
+            regions.length-row*columns
+
+        );
+
+
+        region.targetX=
+
+        600+
+
+        (col-(itemsInRow-1)/2)*15;
+
+
+        region.targetY=
+
+        350+
+
+        (row-(rows-1)/2)*14;
+
+    });
+
+
+    regions.forEach((region,index)=>{
+
+       region.r = Math.sqrt(region.value) * 8;
+
+
+        region.vx=
+
+        (seed(index*171+23)-.5)*.5;
+
+
+        region.vy=
+
+        (seed(index*211+41)-.5)*.5;
+
+
+        region.hovered=false;
+
+
+        region.angle=
+
+        -Math.PI/2+
+
+        Math.PI*2*index/regions.length;
+
+
+        region.ringX=
+
+        600+Math.cos(region.angle)*285;
+
+
+        region.ringY=
+
+        350+Math.sin(region.angle)*285;
+
+
+        const node=el("g",{
+
+            transform:
+
+            `translate(${region.x},${region.y})`,
+
+            cursor:"pointer"
+
+        },g);
+
+
+        region.node=node;
+
+
+        const circle=el("circle",{
+
+            cx:0,
+
+            cy:0,
+
+            r:region.r,
+
+            fill:
+
+            region.isPersona
+
+            ?"#ffffff"
+
+            :colorForRegionMinutes(region.value)
+
+        },node);
+
+
+        region.circle=circle;
+
+
+        region.nameLabel=
+
+        txt(node,0,region.isPersona?-12:-4,region.name,{
+
+            "text-anchor":"middle",
+
+            class:"svg-sans",
+
+            "font-size":
+
+            region.isPersona
+
+            ?clamp(region.r*.22,8,14)
+
+            :9,
+
+            "font-weight":700,
+
+            fill:
+
+            region.isPersona
+
+            ?"#000000"
+
+            :"#ffffff",
+
+            "pointer-events":"none"
+
+        });
+
+
+        region.valueLabel=
+
+        txt(node,0,region.isPersona?23:15,`${region.value}분`,{
+
+            "text-anchor":"middle",
+
+            class:"svg-serif",
+
+            "font-size":
+
+            region.isPersona
+
+            ?clamp(region.r*.3,10,23)
+
+            :11,
+
+            "font-weight":
+
+            region.isPersona?700:400,
+
+            fill:
+
+            region.isPersona
+
+            ?"#000000"
+
+            :"#ffffff",
+
+            "pointer-events":"none"
+
+        });
+
+
+        node.addEventListener(
+
+            "pointerenter",
+
+            event=>{
+
+              if(mode!=="compare")return;
+
+
+                region.hovered=true;
+
+
+                circle.setAttribute(
+
+                    "stroke",
+
+                    "#ffffff"
+
+                );
+
+
+                circle.setAttribute(
+
+                    "stroke-width",
+
+                    2
+
+                );
+
+
+            }
+
+        );
+
+
+        node.addEventListener(
+
+            "pointermove",
+
+            moveTooltip
+
+        );
+
+
+        node.addEventListener(
+
+            "pointerleave",
+
+            ()=>{
+
+                region.hovered=false;
+
+
+                circle.setAttribute(
+
+                    "stroke-width",
+
+                    0
+
+                );
+
+
+                hideTooltip();
+
+            }
+
+        );
+
+
+        node.addEventListener("click",event=>{
+
+            if(mode==="finished"){
+
+                nextScene();
+
+                return;
+
+            }
+
+
+      
+
+        });
+
+    });
+
+
+   const instruction=txt(
+    g,
+    600,
+    595,
+
+        (activePersona.id==="seoyeon"
+    ? "2023 경기도 사회조사 · 편도 통근시간의 왕복 환산"
+    : "2020 통계청 지역별 평균 통근시간 · 왕복 기준"),
+
+        {
+
+            "text-anchor":"middle",
+
+            class:"svg-sans",
+
+            "font-size":8,
+
+            fill:C.muted,
+
+            "pointer-events":"none"
+
+        }
+
+    );
+
+
+    drawHorizontalLegend(g,REGION_LEGEND);
+
+
+    /* =================================
+       09 / REGION RACE
+
+       페르소나도 함께 중앙으로 이동.
+    ================================= */
+
+    function startRegionRace(){
+
+        if(mode!=="compare")return;
+
+
+        stopAnimation();
+
+        hideTooltip();
+
+
+        mode="racing";
+
+        localAdvance=null;
+
+
+        setSceneState(8);
+
+        drawArrows();
+
+
+        instruction.textContent=
+
+        "통근시간이 긴 지역일수록 늦게 도착합니다.";
+
+
+        regions.forEach(region=>{
+
+            region.hovered=false;
+
+
+            const line=el("line",{
+
+                x1:region.ringX,
+
+                y1:region.ringY,
+
+                x2:region.targetX,
+
+                y2:region.targetY,
+
+                stroke:
+
+                region.isPersona
+
+                ?"#ffffff"
+
+                :"#bfd1e8",
+
+                "stroke-width":
+
+                region.isPersona?1.3:.7,
+
+                opacity:
+
+                region.isPersona?.8:.25,
+
+                "pointer-events":"none"
+
+            },g);
+
+
+            g.insertBefore(
+
+                line,
+
+                g.firstChild
+
+            );
+
+
+            region.line=line;
+
+        });
+
+
+        const personaLabel=
+
+        txt(g,600,350,"",{
+
+            "text-anchor":"middle",
+
+            class:"svg-sans",
+
+            "font-size":10,
+
+            "font-weight":700,
+
+            fill:"#ffffff",
+
+            opacity:0,
+
+            "pointer-events":"none"
+
+        });
+
+
+        const startTime=
+
+        performance.now();
+
+
+        const arrangeDuration=850;
+
+
+        function animateRace(now){
+
+            const elapsed=
+
+            now-startTime;
+
+
+            let allFinished=true;
+
+
+            regions.forEach(region=>{
+
+                const pointScale=
+
+                (region.isPersona?7:6)/region.r;
+
+
+                let x;
+
+                let y;
+
+                let scale;
+
+
+                /* 버블이 작아져 원 둘레로 이동 */
+
+                if(elapsed<=arrangeDuration){
+
+                    allFinished=false;
+
+
+                    const progress=
+
+                    clamp(
+
+                        elapsed/arrangeDuration,
+
+                        0,
+
+                        1
+
+                    );
+
+
+                    const eased=
+
+                    1-Math.pow(1-progress,3);
+
+
+                    x=
+
+                    region.x+
+
+                    (region.ringX-region.x)*eased;
+
+
+                    y=
+
+                    region.y+
+
+                    (region.ringY-region.y)*eased;
+
+
+                    scale=
+
+                    1+(pointScale-1)*eased;
+
+
+                    const textOpacity=
+
+                    1-progress;
+
+
+                    region.nameLabel.setAttribute(
+
+                        "opacity",
+
+                        textOpacity
+
+                    );
+
+
+                    region.valueLabel.setAttribute(
+
+                        "opacity",
+
+                        textOpacity
+
+                    );
+
+                }
+
+
+                /* 통근시간에 따른 중앙 이동 */
+
+                else{
+
+                    const raceElapsed=
+
+                    elapsed-arrangeDuration;
+
+
+                    const duration=
+
+                    850+region.value*28;
+
+
+                    const progress=
+
+                    clamp(
+
+                        raceElapsed/duration,
+
+                        0,
+
+                        1
+
+                    );
+
+
+                    if(progress<1){
+
+                        allFinished=false;
+
+                    }
+
+
+                    x=
+
+                    region.ringX+
+
+                    (region.targetX-region.ringX)*progress;
+
+
+                    y=
+
+                    region.ringY+
+
+                    (region.targetY-region.ringY)*progress;
+
+
+                    scale=pointScale;
+
+
+                    region.nameLabel.setAttribute(
+
+                        "opacity",
+
+                        0
+
+                    );
+
+
+                    region.valueLabel.setAttribute(
+
+                        "opacity",
+
+                        0
+
+                    );
+
+
+                    if(region.line&&!region.isPersona){
+
+                        region.line.setAttribute(
+
+                            "x1",
+
+                            x
+
+                        );
+
+
+                        region.line.setAttribute(
+
+                            "y1",
+
+                            y
+
+                        );
+
+                    }
+
+                }
+
+
+                region.node.setAttribute(
+
+                    "transform",
+
+                    `translate(${x},${y}) scale(${scale})`
+
+                );
+
+
+                if(region.isPersona){
+
+                    personaLabel.textContent=
+
+                    `${region.name} · ${region.value}분`;
+
+
+                    personaLabel.setAttribute(
+
+                        "x",
+
+                        x
+
+                    );
+
+
+                    personaLabel.setAttribute(
+
+                        "y",
+
+                        y-region.r*scale-12
+
+                    );
+
+
+                    personaLabel.setAttribute(
+
+                        "opacity",
+
+                        elapsed>=arrangeDuration?1:0
+
+                    );
+
+                }
+
+            });
+
+
+            if(!allFinished){
+
+                animationId=
+
+                requestAnimationFrame(animateRace);
+
+            }
+
+            else{
+
+                animationId=null;
+
+                mode="finished";
+
+
+                instruction.textContent=
+
+              (activePersona.id==="seoyeon"
+    ? "2023 경기도 사회조사 · 편도 통근시간의 왕복 환산"
+    : "2020 통계청 지역별 평균 통근시간 · 왕복 기준");
+
+            }
+
+        }
+
+
+        animationId=
+
+        requestAnimationFrame(animateRace);
+
+    }
+
+
+    if(startImmediately){
+
+        startRegionRace();
+
+    }
+
+    else{
+
+        localAdvance=startRegionRace;
+
+
+        animateBubbles(regions,{
+
+            centerY:365,
+
+            centerForce:.00105,
+
+            damping:.9,
+
+            pushForce:.045,
+
+            gap:7,
+
+            isActive:()=>mode==="compare"
+
+        });
+
+    }
+
+}
+
+
+/* =====================================
+   10 / KOREA AVERAGE
+===================================== */
+
+function renderKoreaAverage(){
+
+    const g = el("g");
+    const personal = activePersona.minutes;
+    const average = KOREA_AVERAGE;
+
+    function drawBubble(x,value,label,color,textColor){
+
+        const y = 355;
+        const radius = 72 * Math.sqrt(value / 120);
+
+        const circle = el("circle",{
+            cx:x,
+            cy:y,
+            r:0,
+            fill:color,
+            cursor:"pointer"
+        },g);
+
+        txt(g,x,y-12,label,{
+            "text-anchor":"middle",
+            "font-size":12,
+            "font-weight":600,
+            fill:textColor,
+            "pointer-events":"none"
+        });
+
+        const number = txt(g,x,y+23,"0분",{
+            "text-anchor":"middle",
+            "font-size":29,
+            "font-weight":700,
+            fill:textColor,
+            "pointer-events":"none"
+        });
+
+        const start = performance.now();
+
+        function animate(now){
+
+            if(!g.isConnected) return;
+
+            const p = Math.min((now-start)/(value*30),1);
+
+            circle.setAttribute("r", radius * Math.sqrt(p));
+
+number.textContent =
+    Math.round(value*p)+"분";
+
+            if(p<1){
+                requestAnimationFrame(animate);
+            }
+
+        }
+
+        requestAnimationFrame(animate);
+
+        circle.addEventListener("click",nextScene);
+
+    }
+
+    drawBubble(
+        470,personal,activePersona.name,
+        "#ffffff","#000000"
+    );
+
+    drawBubble(
+        730,average,"한국 평균",
+        colorForMinutes(average),"#222222"
+    );
+
+    txt(g,600,535,
+       `김서연 씨의 통근시간은 전국 평균의 약 ${(personal/average).toFixed(1)}배입니다.`,{
+        "text-anchor":"middle",
+        "font-size":16,
+        fill:C.ink
+    });
+
+   txt(g,600,560,
+    "통계청 · 2020 인구주택총조사 · 왕복 환산",{
+    "text-anchor":"middle",
+    "font-size":9,
+    fill:C.muted
+});
+
+}
+
+/* =====================================
+   12 / WORLD BUBBLES
+
+   기존 국가별 데이터 및 색상 유지.
+===================================== */
+
+function renderWorld(){
+
+    const g=el("g");
+
+
+    const countries=
+
+    WORLD_DATA.map(c=>({...c}));
+
+
+    countries.forEach((country,index)=>{
+
+        country.r=
+
+        clamp(
+
+            22+country.value*.7,
+
+            32,
+
+            70
+
+        );
+
+
+        country.vx=
+
+        (seed(index*181+29)-.5)*.45;
+
+
+        country.vy=
+
+        (seed(index*223+43)-.5)*.45;
+
+
+        country.hovered=false;
+
+
+        const node=el("g",{
+
+            transform:
+
+            `translate(${country.x},${country.y})`,
+
+            cursor:"pointer"
+
+        },g);
+
+
+        country.node=node;
+
+
+        const circle=el("circle",{
+
+            cx:0,
+
+            cy:0,
+
+            r:country.r,
+
+            fill:
+
+            colorForWorldMinutes(country.value),
+
+            stroke:
+
+            country.korea?"#ffffff":"none",
+
+            "stroke-width":
+
+            country.korea?3:0
+
+        },node);
+
+
+        txt(node,0,-5,country.name,{
+
+            "text-anchor":"middle",
+
+            class:"svg-sans",
+
+            "font-size":country.korea?10:8,
+
+            "font-weight":700,
+
+            fill:"#ffffff",
+
+            "pointer-events":"none"
+
+        });
+
+
+        txt(node,0,16,`${country.value}분`,{
+
+            "text-anchor":"middle",
+
+            class:"svg-serif",
+
+            "font-size":12,
+
+            "font-weight":700,
+
+            fill:"#ffffff",
+
+            "pointer-events":"none"
+
+        });
+
+
+        node.addEventListener(
+
+            "pointerenter",
+
+            event=>{
+
+                country.hovered=true;
+
+
+                circle.setAttribute(
+
+                    "stroke",
+
+                    "#ffffff"
+
+                );
+
+
+                circle.setAttribute(
+
+                    "stroke-width",
+
+                    country.korea?3:2
+
+                );
+
+
+
+            }
+
+        );
+
+
+        node.addEventListener(
+
+            "pointerleave",
+
+            ()=>{
+
+                country.hovered=false;
+
+
+                circle.setAttribute(
+
+                    "stroke-width",
+
+                    country.korea?3:0
+
+                );
+
+
+                hideTooltip();
+
+            }
+
+        );
+
+
+        node.addEventListener("click",()=>{
+
+            chooseComparison(
+
+                country.name,
+
+                country.value,
+
+                node
+
+            );
+
+        });
+
+    });
+
+
+    animateBubbles(countries,{
+
+        centerY:335,
+
+        centerForce:.00095,
+
+        damping:.9,
+
+        pushForce:.04,
+
+        gap:7
+
+    });
+
+
+    txt(
+
+        g,
+
+        600,
+
+        605,
+
+        "OECD 국제비교 기준 · 국가별 조사연도와 범위가 다릅니다.",
+
+        {
+
+            "text-anchor":"middle",
+
+            class:"svg-sans",
+
+            "font-size":8,
+
+            fill:C.muted
+
+        }
+
+    );
+
+
+    const worldLegendGroup = el("g", {
+    transform: "translate(0,-45)"
+}, g);
+
+drawHorizontalLegend(worldLegendGroup,WORLD_LEGEND);
+
+}
+
+
+/* =====================================
+   WORLD COMPARISON
+===================================== */
+
+function resetComparison(){
+    selected.forEach(item=>{
+        item.node.classList.remove("country-selected");
+        item.node.style.opacity="";
+    });
+
+    selected=[];
+    byId("compareResult").textContent="";
+}
+
+function chooseComparison(name,value,node){
+
+    resetComparison();
+
+    const korea=WORLD_DATA.find(c=>c.korea);
+
+    if(name===korea.name)return;
+
+    selected.push({name,value,node});
+    node.classList.add("country-selected");
+
+    const diff=Math.abs(korea.value-value);
+
+    const diffColor =
+    diff < 5  ? C.blue1 :
+    diff < 10 ? C.blue2 :
+    diff < 15 ? C.cyan :
+    diff < 20 ? C.green :
+    diff < 25 ? C.yellow :
+    diff < 30 ? C.orange :
+    C.pink;
+
+    byId("compareResult").innerHTML=`
+        <div class="comparison-values">
+            KOREA ${korea.value}분<br>
+            ${name} ${value}분
+        </div>
+
+   <div class="comparison-phrase">
+    한국의 통근시간이
+</div>
+
+<div class="comparison-diff" style="color:${diffColor}">
+    ${diff}분
+</div>
+
+<div class="comparison-phrase">
+    ${korea.value>value
+        ? "더 깁니다."
+        : korea.value<value
+        ? "더 짧습니다."
+        : "차이 납니다."}
+</div>
+    `;
+}
+
+function buildScenes(p){
+
+    const minutes=p.minutes;
+
+
+    const annualHours=
+
+    minutes*220/60;
+
+
+    const seoulDiff=
+
+    Math.abs(minutes-SEOUL_AVERAGE);
+
+
+    const regionDiff=
+
+    Math.abs(minutes-p.regionAverage);
+
+
+    const seoulComparison=
+
+    minutes===SEOUL_AVERAGE
+
+    ?"서울 평균과 같습니다."
+
+    :`서울 평균보다 ${seoulDiff}분 ${minutes>SEOUL_AVERAGE?"깁니다":"짧습니다"}.`;
+
+
+    const regionComparison=
+
+    minutes===p.regionAverage
+
+    ?`${p.region} 평균과 같습니다.`
+
+    :`${p.region} 평균보다 ${regionDiff}분 ${minutes>p.regionAverage?"깁니다":"짧습니다"}.`;
+
+
+    return[
+
+
+        /* 01. 출근 */
+
+        {
+
+            kind:"story",
+
+            kicker:"01 / PROLOGUE",
+
+            title:`${p.name} 씨의\n아침`,
+
+            narration:p.morning,
+
+            image:
+
+            `assets/${p.id}_morning.jpg`,
+
+            video:
+
+            `assets/${p.id}_walking.mp4`,
+
+            audio:
+
+            "assets/footsteps.mp3",
+
+            note:
+
+            "가상 인물을 기반으로 재구성한 이야기"
+
+        },
+
+
+        /* 02. 이동 */
+
+        {
+
+            kind:"story",
+
+            kicker:"02 / IN TRANSIT",
+
+            title:`하루에\n${minutes}분.`,
+
+            narration:
+
+            p.transit,
+
+            image:
+
+            `assets/${p.id}_transit.jpg`,
+
+            video:
+
+            `assets/${p.id}_transit.mp4`,
+
+            audio:
+
+            p.transport==="자동차"
+
+?"assets/traffic.mp3"
+
+:p.transport==="광역버스"
+
+?"assets/bus.mp3"
+
+:"assets/train.mp3",
+
+            note:
+
+            "개인 통근시간은 가상 설정값입니다."
+
+        },
+
+
+       
+
+
+        /* 04. 서울 이미지 */
+
+        {
+
+            kind:"story",
+
+            kicker:"03 / SEOUL",
+
+            title:"하나의 도시,\n수많은 시간.",
+
+            narration:p.seoul,
+
+image:
+    p.id==="jimin"
+        ?"assets/campus.jpg"
+        :p.id==="hyunwoo"
+            ?"assets/traffic.jpg"
+            :"assets/seoul.jpg",
+
+audio:"assets/city.mp3"
+
+        },
+
+
+        /* 05. 개인별 통근시간 경주 */
+
+        {
+
+           
+kind:"network",
+
+title:p.id==="jimin"
+    ?"부산대학교 통학시간"
+    :p.id==="hyunwoo"
+        ?"자가용 통근시간"
+        :"지하철 통근시간",
+
+narration:p.id==="jimin"
+    ?"부산대학교 학생들의 통학시간을 비교합니다.\n 원 위에 커서를 올려 데이터를 확인해보세요.  "
+    :p.id==="hyunwoo"
+        ?"자가용 이용자의 통근시간 분포를 살펴봅니다.\n각 점은 실제 통근시간 구간별 비율을 바탕으로 재구성한 표본입니다."
+        :"지하철 이용자의 통근시간 분포를 살펴봅니다.\n통근시간이 짧을수록 먼저 도착합니다."
+
+
+        },
+
+
+        /* 06. 서울 평균 */
+
+       {
+
+    kind:"seoulAverage",
+
+    title:getTransportName(p)+" 평균 통근시간",
+
+narration:
+    `${getTransportName(p)} 이용자의 하루 왕복 통근시간은 약 ${getTransportAverage(p)}분입니다.\n` +
+    `서연 씨의 통근시간은 ${p.minutes}분으로, ` +
+    `평균보다 ${Math.abs(p.minutes-getTransportAverage(p))}분 ` +
+    `${p.minutes>getTransportAverage(p)?"깁니다.":"짧습니다."}\n\n` +
+    "2025년 전국 통근시간 분포 기반 추정값."
+
+        },
+
+
+        /* 07. 대한민국 이미지 */
+
+        {
+
+            kind:"story",
+
+            kicker:"04 / KOREA",
+
+            title:"어디에\n살고 있나요.",
+
+            narration:p.korea,
+
+            image:"assets/korea.webp",
+
+            audio:"assets/city.mp3",
+
+            note:
+
+            "이후 지역별 비교는 2020년 통계 기준입니다."
+
+        },
+
+
+        /* 08. 지역별 버블 + 페르소나 */
+
+       {
+    kind:"regions",
+
+    title:p.id==="seoyeon"
+        ? "어디로 출근하시나요?"
+        : "지역별 통근시간",
+
+    narration:p.id==="seoyeon"
+        ? "같은 경기도에 거주하더라도 직장의 위치에 따라 통근시간은 달라집니다.\n\n서연 씨는 경기에서 서울로 통근하는 사람들의 평균보다 15.4분 더 이동합니다."
+        : `${p.name} 씨가 거주하는 ${p.region}.\n${p.name} 씨의 통근시간은 ${minutes}분입니다.\n${regionComparison}`
+
+},
+
+
+        /* 09. 지역별 경주 + 페르소나 */
+
+        {
+
+            kind:"regionRace",
+
+            title:"지역별 통근시간",
+
+          narration:
+    p.id==="seoyeon"
+    ? "경기도 거주자의 통근 목적지별 평균과 서연 씨의 통근시간을 비교합니다.\n시간이 길수록 늦게 도착합니다."
+    : `17개 지역의 평균 통근시간과 ${p.name} 씨의 이동시간을 함께 비교합니다.\n시간이 길수록 늦게 도착합니다.`
+
+        },
+
+
+        /* 10. 전국 평균 */
+
+        {
+
+            kind:"koreaAverage",
+
+            title:"한국의 통근시간",
+
+            narration:
+
+            `2020년 국내 통계 기준, 한국의 하루 왕복 통근시간은 약 62분입니다.`
+
+        },
+
+
+        /* 11. 세계 이미지 */
+
+        {
+
+            kind:"story",
+
+            kicker:"05 / WORLD",
+
+            title:"더 멀리\n바라보면.",
+
+           narration:p.world,
+
+image:"assets/world.jpg",
+
+globe:false
+
+        },
+
+
+        /* 12. 세계 비교 */
+
+        {
+
+            kind:"world",
+
+            title:"세계와 비교",
+
+            narration:
+
+            "전 세계의 통근시간을 비교합니다.\n국가마다 이동에 사용하는 시간은 다릅니다."
+
+        },
+
+
+        /* 13. 개인별 엔딩 */
+
+        {
+
+            kind:"story",
+
+            kicker:"06 / EPILOGUE",
+
+            title:"그리고,\n다시 집으로.",
+
+            narration:
+
+            p.evening+
+
+            `\n\n하루 ${minutes}분.\n일 년이면 약 ${Math.round(annualHours).toLocaleString()}시간, ${(annualHours/24).toFixed(1)}일입니다.`,
+
+            image:
+
+            `assets/${p.id}_evening.jpg`,
+
+            video:
+
+            `assets/${p.id}_evening.mp4`,
+
+            audio:
+
+            "assets/evening.mp3",
+
+            note:
+
+            "가상 통근시간 및 연간 220일 출근을 가정한 계산"
+
+        }
+
+    ];
+
+}
+
+
+/* =====================================
+   PERSONA SELECTION
+===================================== */
+
+function buildPersonaPicker(){
+
+    const grid = byId("personaGrid");
+
+    const routes = [
+        {
+            path:"M0 180 L0 150 L40 150 L70 120 L120 120 L160 80 L220 80",
+            endX:220,
+            endY:80,
+            label:"부산대학교"
+        },
+        {
+            path:"M150 180 L150 155 L110 125 L110 100 L170 60 L170 25",
+            endX:170,
+            endY:25,
+            label:"서울 사당"
+        },
+        {
+            path:"M300 180 L300 150 L260 110 L220 110 L180 70",
+            endX:180,
+            endY:70,
+            label:"서울 사당"
+        }
+    ];
+
+    grid.innerHTML = `
+        <div class="intro-cover">
+
+            ${PERSONAS.map((p,i)=>`
+                <div
+                    class="intro-background ${i===0?'active':''}"
+                    data-index="${i}"
+                    style="background-image:url('${p.portrait}')"
+                ></div>
+            `).join("")}
+
+            <div class="intro-main">
+
+                <div class="intro-heading">
+
+        
+
+                    <div class="intro-title">
+                        김서연씨의 <br>8년간 이동의 기록
+                    </div>
+
+            
+
+                </div>
+                <div class="intro-timeline">
+
+                    <div class="intro-phases">
+
+                        ${PERSONAS.map((p,i)=>`
+
+                            <div class="intro-phase"
+                                 data-index="${i}"
+                                 style="
+                                    left:${[0,57.142857,85.714286][i]}%;
+                                    width:${[42.857143,14.285714,14.285714][i]}%;
+                                 ">
+
+                                <div class="intro-phase-info">
+
+                                    <div class="intro-phase-name">
+    ${p.route}
+</div>
+
+
+
+                                </div>
+
+                              
+
+                            </div>
+
+                        `).join("")}
+
+                        ${PERSONAS.map((p,i)=>`
+                            <div class="intro-memo">
+
+                                <div class="intro-memo-title">
+                                    ${["대학생 · 통학","직장인 · 출근","직장인 · 출근"][i]}
+                                </div>
+
+                                <div class="intro-memo-detail">
+                                    ${p.transport} / 왕복 ${[62,150,60][i]}분
+                                </div>
+
+                            </div>
+                        `).join("")}
+
+                    </div>
+
+                    <div class="intro-years">
+
+                        ${Array.from({length:8},(_,i)=>`
+
+                            <div class="intro-year-point"
+                                 data-index="${i<4?0:i<6?1:2}">
+
+                                <div class="intro-year-number">
+                                    ${2019+i}
+                                </div>
+
+                            </div>
+
+                        `).join("")}
+
+                    </div>
+
+                </div>
+
+                
+
+            </div>
+
+        </div>
+    `;
+
+    const backgrounds =
+        grid.querySelectorAll(".intro-background");
+
+    
+    const memos =
+        grid.querySelectorAll(".intro-memo");
+
+    grid.querySelectorAll(
+        ".intro-year-point, .intro-phase"
+    ).forEach(node=>{
+
+        node.addEventListener("mouseenter",()=>{
+
+            const index = Number(node.dataset.index);
+
+            backgrounds.forEach((bg,i)=>{
+                bg.classList.toggle("active",i===index);
+            });
+
+            memos.forEach((memo,i)=>{
+                memo.classList.toggle("is-active",i===index);
+            });
+
+        });
+
+        node.addEventListener("mouseleave",()=>{
+
+            memos.forEach(memo=>{
+                memo.classList.remove("is-active");
+            });
+
+        });
+
+    });
+   grid.querySelector(".intro-cover")
+    .addEventListener("click",(event)=>{
+        event.preventDefault();
+        event.stopPropagation();
+        startPersona("jimin");
+    });
+
+}
+
+function startPersona(id){
+
+    const persona=
+
+    PERSONAS.find(p=>p.id===id);
+
+
+    if(!persona)return;
+
+
+    activePersona=persona;
+
+
+    SCENES=buildScenes(persona);
+
+
+    byId("personaPicker").hidden=true;
+
+    byId("storyNav").hidden=false;
+
+    byId("soundTools").hidden=false;
+
+
+    lastNavigation=performance.now();
+
+    wheelSum=0;
+
+
+    renderScene(0);
+
+}
+
+
+function openPersonaPicker(){
+
+    clearViz();
+
+    stopMedia();
+
+
+    ambient.pause();
+
+
+    if("speechSynthesis" in window){
+
+        speechSynthesis.cancel();
+
+    }
+
+
+    activePersona=null;
+
+
+    documentary.hidden=true;
+
+    byId("stageInfo").hidden=true;
+
+    byId("dataNarration").hidden=true;
+
+    byId("comparePanel").hidden=true;
+
+    byId("storyNav").hidden=true;
+
+    byId("soundTools").hidden=true;
+
+
+    networkControls.style.display="none";
+
+
+    byId("personaPicker").hidden=false;
+
+}
+
+
+/* =====================================
+   NARRATION / AUDIO
+===================================== */
+
+function speakScene(){
+
+    if(!("speechSynthesis" in window))return;
+
+
+    speechSynthesis.cancel();
+
+
+    if(!voiceEnabled||!activePersona)return;
+
+
+    const utterance=
+
+    new SpeechSynthesisUtterance(
+
+        SCENES[sceneIndex].narration
+
+    );
+
+
+    utterance.lang="ko-KR";
+
+    utterance.rate=.94;
+
+
+    const voice=
+
+    speechSynthesis.getVoices().find(
+
+        v=>v.lang.toLowerCase().startsWith("ko")
+
+    );
+
+
+    if(voice){
+
+        utterance.voice=voice;
+
+    }
+
+
+    speechSynthesis.speak(utterance);
+
+}
+
+
+function updateAmbient(){
+
+    ambient.pause();
+
+
+    ambient.removeAttribute("src");
+
+    ambient.load();
+
+
+    if(!soundEnabled||!activePersona)return;
+
+
+    const path=
+
+    SCENES[sceneIndex].audio;
+
+
+    if(path){
+
+        ambient.src=path;
+
+        ambient.volume=.38;
+
+
+        ambient.play().catch(()=>{});
+
+    }
+
+}
+
+
+/* =====================================
+   IMAGE / VIDEO
+===================================== */
+
+function stopMedia(){
+
+    activeMediaToken++;
+
+
+    docVideo.pause();
+
+    docVideo.removeAttribute("src");
+
+    docVideo.load();
+
+    docVideo.classList.remove("ready");
+
+
+    docImage.removeAttribute("src");
+
+    docImage.classList.remove(
+
+        "ready",
+
+        "globe"
+
+    );
+
+}
+
+
+function showStory(sc){
+
+    const token=
+
+    activeMediaToken;
+
+
+    byId("docKicker").textContent=
+
+    sc.kicker;
+
+
+    byId("docTitle").textContent=
+
+    sc.title;
+
+byId("docNarration").innerHTML=
+
+    sc.narration;
+
+
+    byId("docNote").textContent=
+
+    sc.note||"";
+
+
+    byId("docStart").hidden=
+
+    sceneIndex!==0;
+
+
+    docImage.classList.toggle(
+
+        "globe",
+
+        !!sc.globe
+
+    );
+
+
+    if(sc.image){
+
+        docImage.onload=()=>{
+
+            if(token===activeMediaToken){
+
+                docImage.classList.add("ready");
+
+            }
+
+        };
+
+
+        docImage.onerror=()=>{
+
+            if(token===activeMediaToken){
+
+                docImage.classList.remove("ready");
+
+            }
+
+        };
+
+
+        docImage.src=sc.image;
+
+    }
+
+
+    if(sc.video){
+
+        docVideo.oncanplay=()=>{
+
+            if(token===activeMediaToken){
+
+                docVideo.classList.add("ready");
+
+
+                docVideo.play().catch(()=>{
+
+                    docVideo.classList.remove("ready");
+
+                });
+
+            }
+
+        };
+
+
+        docVideo.onerror=()=>{
+
+            if(token===activeMediaToken){
+
+                docVideo.classList.remove("ready");
+
+            }
+
+        };
+
+
+        docVideo.src=sc.video;
+
+        docVideo.load();
+
+    }
+
+
+    documentary.classList.remove("enter");
+
+    void documentary.offsetWidth;
+
+    documentary.classList.add("enter");
+
+
+    updatePersonaEnding();
+
+}
+
+
+/* =====================================
+   ENDING
+===================================== */
+
+function updatePersonaEnding(){
+
+    const ending=
+
+    byId("personaEnding");
+
+
+    ending.hidden=
+
+    sceneIndex!==SCENES.length-1;
+
+
+    ending.innerHTML="";
+
+
+    if(ending.hidden)return;
+
+
+    PERSONAS
+
+    .filter(p=>p.id!==activePersona.id)
+
+    .forEach(p=>{
+
+
+        const button=
+
+        document.createElement("button");
+
+
+        button.type="button";
+
+
+        button.className=
+
+        "persona-ending-button";
+
+        button.textContent = {
+    jimin: "대학생 서연의 통학길",
+    seoyeon: "서울에서의 첫 출근길",
+    hyunwoo: "달라진 서연의 출근길"
+}[p.id];
+
+button.textContent = `${p.period} · ${button.textContent} ↗`;
+
+
+      
+        button.addEventListener("click",()=>{
+
+            startPersona(p.id);
+
+        });
+
+
+        ending.appendChild(button);
+
+    });
+
+
+    const home=
+
+    document.createElement("button");
+
+
+    home.type="button";
+
+
+    home.className=
+
+    "persona-ending-button";
+
+
+    home.textContent=
+
+    "처음으로";
+
+
+    home.addEventListener(
+
+        "click",
+
+        openPersonaPicker
+
+    );
+
+
+    ending.appendChild(home);
+
+}
+
+
+/* =====================================
+   SCENE STATE
+===================================== */
+
+function setSceneState(index){
+
+    sceneIndex=
+
+    clamp(index,0,SCENES.length-1);
+
+
+    const sc=
+
+    SCENES[sceneIndex];
+
+    byId("dataNarration").classList.toggle(
+    "race-narration",
+    sc.kind==="network" || /race/i.test(sc.kind)
+);
+
+
+    const isStory=
+
+    sc.kind==="story";
+
+
+    resetComparison();
+
+
+    documentary.hidden=!isStory;
+
+
+    byId("stageInfo").hidden=isStory;
+
+
+    byId("stageTitle").textContent=
+
+    isStory?"":sc.title;
+
+
+    byId("dataNarration").hidden=
+
+isStory || sc.kind==="world";
+
+
+    byId("dataNarration").textContent=
+
+    isStory?"":sc.narration;
+
+
+    /* 지역에는 별도 비교 패널 없음 */
+
+    byId("comparePanel").hidden=
+
+    sc.kind!=="world";
+
+
+    networkControls.style.display=
+
+    sc.kind==="network"
+
+    ?"flex"
+
+    :"none";
+
+
+  const pageCounts = PERSONAS.map(p =>
+    p.id === activePersona.id
+        ? SCENES.length
+        : buildScenes(p).length
+);
+
+const totalCount = pageCounts.reduce((a,b)=>a+b,0);
+
+const offset = PERSONAS.findIndex(
+    p => p.id === activePersona.id
+);
+
+const pageNumber = pageCounts
+    .slice(0,offset)
+    .reduce((a,b)=>a+b,0) + sceneIndex + 1;
+
+byId("storyCount").textContent =
+    `${String(pageNumber).padStart(2,"0")} / ${totalCount}`;
+
+byId("storyProgress").style.width =
+    `${pageNumber / totalCount * 100}%`;
+
+
+    byId("storyPrev").disabled = false;
+
+
+    byId("storyNext").disabled = false;
+
+
+    speakScene();
+
+    updateAmbient();
+
+}
+
+
+/* =====================================
+   RENDER SCENES
+===================================== */
+
+function renderScene(index){
+
+    if(!activePersona)return;
+
+
+    clearViz();
+
+    stopMedia();
+
+
+    setSceneState(index);
+
+
+    const sc=
+
+    SCENES[sceneIndex];
+
+
+    switch(sc.kind){
+
+
+        case "story":
+
+            showStory(sc);
+
+            return;
+
+
+        case "people":
+
+            renderPeople();
+
+            break;
+
+
+        case "network":
+
+            renderNetwork();
+
+            break;
+
+
+        case "seoulAverage":
+
+            renderSeoulAverage();
+
+            break;
+
+
+        case "regions":
+
+            renderRegions(false);
+
+            break;
+
+
+        case "regionRace":
+
+            renderRegions(true);
+
+            break;
+
+
+        case "koreaAverage":
+
+            renderKoreaAverage();
+
+            break;
+
+
+        case "world":
+
+            renderWorld();
+
+            break;
+
+    }
+
+
+    drawArrows();
+
+
+    svg.classList.remove("data-enter");
+
+    void svg.getBoundingClientRect();
+
+    svg.classList.add("data-enter");
+
+}
+
+
+function nextScene(){
+
+    if(!activePersona) return;
+
+    if(sceneIndex >= SCENES.length-1){
+
+        if(activePersona.id === "jimin"){
+            startPersona("seoyeon");
+        }
+
+        else if(activePersona.id === "seoyeon"){
+            startPersona("hyunwoo");
+        }
+
+        else if(activePersona.id === "hyunwoo"){
+    openPersonaPicker();
+}
+
+        return;
+    }
+
+    lastNavigation = performance.now();
+
+    if(localAdvance){
+
+        const advance = localAdvance;
+        localAdvance = null;
+        advance();
+
+    }else{
+
+        renderScene(sceneIndex+1);
+
+    }
+
+}
+
+function previousScene(){
+
+    if(!activePersona)return;
+
+    if(sceneIndex>0){
+
+        lastNavigation = performance.now();
+
+        renderScene(sceneIndex-1);
+
+        return;
+    }
+
+    if(activePersona.id==="hyunwoo"){
+
+        startPersona("seoyeon");
+        renderScene(SCENES.length-1);
+
+    }else if(activePersona.id==="seoyeon"){
+
+        startPersona("jimin");
+        renderScene(SCENES.length-1);
+
+    }else{
+
+        openPersonaPicker();
+
+    }
+
+}
+
+
+/* =====================================
+   BUTTON EVENTS
+===================================== */
+
+byId("docStart").addEventListener(
+
+    "click",
+
+    nextScene
+
+);
+
+
+byId("storyPrev").addEventListener(
+
+    "click",
+
+    previousScene
+
+);
+
+
+byId("storyNext").addEventListener(
+
+    "click",
+
+    nextScene
+
+);
+
+
+byId("compareReset").addEventListener(
+
+    "click",
+
+    resetComparison
+
+);
+
+
+byId("replayNetworkBtn").addEventListener(
+
+    "click",
+
+    ()=>{
+
+        if(activePersona){
+
+            renderScene(4);
+
+        }
+
+    }
+
+);
+
+
+byId("networkSpeedRange").addEventListener(
+
+    "input",
+
+    event=>{
+
+
+        networkSpeed=
+
+        Number(event.target.value);
+
+
+        byId("networkSpeedValue").textContent=
+
+        `${networkSpeed.toFixed(1)}×`;
+
+    }
+
+);
+
+
+byId("soundToggle").addEventListener(
+
+    "click",
+
+    ()=>{
+
+
+        soundEnabled=!soundEnabled;
+
+
+        byId("soundToggle").setAttribute(
+
+            "aria-pressed",
+
+            String(soundEnabled)
+
+        );
+
+
+        byId("soundToggle").textContent=
+
+        `환경음 ${soundEnabled?"ON":"OFF"}`;
+
+
+        updateAmbient();
+
+    }
+
+);
+
+
+/* =====================================
+   SCROLL INTERACTION
+===================================== */
+
+window.addEventListener(
+
+    "wheel",
+
+    event=>{
+
+
+        if(!activePersona)return;
+
+
+        if(
+
+            event.ctrlKey||
+
+            event.target.closest(
+
+                "input,button,.network-controls,.compare-panel"
+
+            )
+
+        ){
+
+            return;
+
+        }
+
+
+        event.preventDefault();
+
+
+        const now=
+
+        performance.now();
+
+
+        if(now-lastWheel>180){
+
+            wheelSum=0;
+
+        }
+
+
+        lastWheel=now;
+
+
+        if(now-lastNavigation<700){
+
+            wheelSum=0;
+
+            return;
+
+        }
+
+
+        wheelSum+=
+
+        event.deltaY*
+
+        (event.deltaMode===1?16:1);
+
+
+        if(Math.abs(wheelSum)<65)return;
+
+
+        if(wheelSum>0){
+
+            nextScene();
+
+        }
+
+        else{
+
+            previousScene();
+
+        }
+
+
+        wheelSum=0;
+
+    },
+
+    {passive:false}
+
+);
+
+
+/* =====================================
+   KEYBOARD
+===================================== */
+
+window.addEventListener(
+
+    "keydown",
+
+    event=>{
+
+
+        if(!activePersona)return;
+
+
+        if(
+
+            event.target.closest(
+
+                "input,button,select,textarea"
+
+            )||
+
+            event.repeat
+
+        ){
+
+            return;
+
+        }
+
+
+        if(
+
+            [
+
+                "ArrowRight",
+
+                "ArrowDown",
+
+                "PageDown",
+
+                " "
+
+            ].includes(event.key)
+
+        ){
+
+            event.preventDefault();
+
+            nextScene();
+
+        }
+
+
+        else if(
+
+            [
+
+                "ArrowLeft",
+
+                "ArrowUp",
+
+                "PageUp"
+
+            ].includes(event.key)
+
+        ){
+
+            event.preventDefault();
+
+            previousScene();
+
+        }
+
+    }
+
+);
+
+
+/* =====================================
+   MOBILE TOUCH
+===================================== */
+
+let touchStart=null;
+
+
+stage.addEventListener(
+
+    "touchstart",
+
+    event=>{
+
+
+        if(!activePersona)return;
+
+
+        if(
+
+            !event.target.closest(
+
+                "button,input,.compare-panel"
+
+            )
+
+        ){
+
+            touchStart=
+
+            event.changedTouches[0].clientY;
+
+        }
+
+    },
+
+    {passive:true}
+
+);
+
+
+stage.addEventListener(
+
+    "touchend",
+
+    event=>{
+
+
+        if(
+
+            !activePersona||
+
+            touchStart===null
+
+        ){
+
+            touchStart=null;
+
+            return;
+
+        }
+
+
+        const delta=
+
+        touchStart-
+
+        event.changedTouches[0].clientY;
+
+
+        touchStart=null;
+
+
+        if(Math.abs(delta)>70){
+
+
+            if(delta>0){
+
+                nextScene();
+
+            }
+
+            else{
+
+                previousScene();
+
+            }
+
+        }
+
+    },
+
+    {passive:true}
+
+);
+
+
+/* =====================================
+   START
+===================================== */
+
+
+/* =====================================
+   UNIFIED RACE SYSTEM
+   개인 / 지역 / 세계 통근시간 경주
+===================================== */
+
+
+/* 화면 양옆 화살표 제거 */
+
+drawArrows = function(){
+
+    if(arrowGroup){
+
+        arrowGroup.remove();
+
+    }
+
+    arrowGroup = null;
+
+};
+
+
+/* =====================================
+   세계 통근시간 경주 장면 추가
+===================================== */
+
+const originalBuildScenes = buildScenes;
+
+
+buildScenes = function(p){
+
+    const scenes = originalBuildScenes(p);
+
+
+    scenes.splice(12, 0, {
+
+        kind: "worldRace",
+
+        title: "세계의 통근시간",
+
+        narration:
+
+        `각 국가의 평균 통근시간과 ${p.name} 씨의 이동시간을 함께 비교합니다.\n` +
+
+        "모든 점은 동시에 출발하며, 통근시간이 짧을수록 먼저 도착합니다.\n\n"
+
+      
+
+    });
+
+
+    return scenes;
+
+};
+
+
+/* =====================================
+   기존 버블 위치 기억
+
+   지역과 세계 버블이 자연스럽게
+   작아지면서 원 둘레로 이동하도록 함.
+===================================== */
+
+function captureRaceBubbles(){
+
+    const positions = new Map();
+
+
+    svg.querySelectorAll("g").forEach(node => {
+
+        const circle =
+
+        node.querySelector(":scope > circle");
+
+
+        const label =
+
+        node.querySelector(":scope > text");
+
+
+        if(!circle || !label) return;
+
+
+        const transforms =
+
+        node.transform.baseVal;
+
+
+        if(!transforms.numberOfItems) return;
+
+
+        const matrix =
+
+        transforms.getItem(0).matrix;
+
+
+        positions.set(label.textContent, {
+
+            x: matrix.e,
+
+            y: matrix.f,
+
+            r: Number(circle.getAttribute("r"))
+
+        });
+
+    });
+
+
+    return positions;
+
+}
+
+
+/* =====================================
+   공통 경주 애니메이션
+===================================== */
+function renderUnifiedRace(kind, previousPositions){
+
+    const g = el("g");
+
+    const cx = 600;
+const cy = 315;
+const outerR = 225;
+
+    const isPersonal = kind === "network";
+    const isRegion = kind === "regionRace";
+    const isWorld = kind === "worldRace";
+
+    let points = [];
+
+    if(isPersonal){
+
+    const total = activePersona.id === "jimin"
+    ? 143
+    : activePersona.id === "hyunwoo"
+        ? 179
+        : 119;
+    for(let i=0; i<total; i++){
+
+        points.push({
+
+            name:activePersona.id === "jimin"
+                ?"부산대학교 통학 분포 표본"
+                :activePersona.id === "hyunwoo"
+                    ?"자가용 통근 분포 표본"
+                    :"지하철 통근 분포 표본",
+
+            minutes:seoulCommuteRepresentative(i,total),
+
+            isPersona:false
+
+        });
+
+    }
+}
+
+    if(isRegion){
+        points = REGION_DATA.map(region=>({
+            name:region.name,
+            minutes:region.value,
+            isPersona:false
+        }));
+    }
+
+    if(isWorld){
+        points = WORLD_DATA.map(country=>({
+            name:country.name,
+            minutes:country.value,
+            isPersona:false
+        }));
+    }
+
+    points.push({
+        name:activePersona.name,
+        minutes:activePersona.minutes,
+        isPersona:true
+    });
+
+    el("circle",{
+        cx,
+        cy,
+        r:outerR,
+        fill:"none",
+        stroke:C.line,
+        "stroke-width":1
+    },g);
+
+    const getColor = isPersonal
+        ? colorForMinutes
+        : isRegion
+        ? colorForRegionMinutes
+        : colorForWorldMinutes;
+
+    const columns = isPersonal ? 12 : 4;
+    const gapX = isPersonal ? 11 : 18;
+    const gapY = isPersonal ? 11 : 18;
+
+    const ranked = [...points].sort(
+        (a,b)=>b.minutes-a.minutes
+    );
+
+    const rows = Math.ceil(points.length/columns);
+
+    ranked.forEach((p,index)=>{
+
+        const row = Math.floor(index/columns);
+        const col = index%columns;
+
+        const itemsInRow = Math.min(
+            columns,
+            points.length-row*columns
+        );
+
+        p.stackX = cx+(col-(itemsInRow-1)/2)*gapX;
+        p.stackY = cy+(row-(rows-1)/2)*gapY;
+
+    });
+
+    /* 출발 위치 설정 */
+
+    const slots = Array.from(
+        {length:points.length-1},
+        (_,i)=>i+1
+    );
+
+    for(let i=slots.length-1;i>0;i--){
+
+        const j = Math.floor(
+            seed(i*137+73)*(i+1)
+        );
+
+        [slots[i],slots[j]] =
+        [slots[j],slots[i]];
+
+    }
+let slotIndex = 0;
+const raceMinuteMs = 45;
+
+points.forEach((p,index)=>{
+
+    const angle = p.isPersona
+        ? -Math.PI/2
+        : -Math.PI/2
+          + Math.PI*2
+          * slots[slotIndex++]
+          / points.length;
+
+    const radius = outerR-12;
+
+    p.startX = cx+Math.cos(angle)*radius;
+    p.startY = cy+Math.sin(angle)*radius;
+
+    p.r = p.isPersona?7:isPersonal?3.4:6;
+
+    p.duration = p.minutes*raceMinuteMs;
+
+    p.previous = previousPositions?.get(p.name);
+
+});
+
+/* 희미한 전체 경로 */
+
+points.forEach(p=>{
+
+    const color = p.isPersona
+        ? "#ffffff"
+        : getColor(p.minutes);
+
+    if(!p.isPersona){
+
+        el("line",{
+            x1:p.startX,
+            y1:p.startY,
+            x2:cx,
+            y2:cy,
+            stroke:color,
+            "stroke-width":.55,
+            opacity:.09,
+            "pointer-events":"none"
+        },g);
+
+    }
+
+    /* 실제 이동한 경로 */
+
+    p.line = el("line",{
+        x1:p.startX,
+        y1:p.startY,
+        x2:p.startX,
+        y2:p.startY,
+        stroke:color,
+        "stroke-width":p.isPersona?1.3:.8,
+        opacity:p.isPersona?.8:.6,
+        "pointer-events":"none"
+    },g);
+
+});
+
+let finished = false;
+
+/* 실시간 경과 시간 및 도착 인원 */
+
+const raceStatus = document.createElement("div");
+
+raceStatus.style.cssText = `
+    margin-top:24px;
+    white-space:normal;
+    line-height:1.25;
+`;
+
+byId("dataNarration").appendChild(raceStatus);
+ 
+    /* 데이터 점 */
+
+    points.forEach(p=>{
+
+        p.dot = el("circle",{
+            cx:p.previous?.x??p.startX,
+            cy:p.previous?.y??p.startY,
+            r:p.previous?.r??p.r,
+            fill:p.isPersona?"#ffffff":getColor(p.minutes),
+            cursor:"pointer"
+        },g);
+
+        p.dot.addEventListener("pointerenter",event=>{
+
+            showTooltip(
+                event,
+                p.name,
+                p.minutes,
+                p.isPersona
+                    ?"가상 인물의 하루 왕복 통근시간"
+                    :isPersonal
+                   ?(isStudentPeriod()
+    ?`<div style="font-size:13px; color:#111; line-height:1.8;">
+        ${p.minutes === 0 ? "교내 기숙사 · 교내 이동"
+        : p.minutes <= 10 ? "교내 기숙사 · 도보"
+        : p.minutes <= 20 ? "학교 인근 자취 · 도보"
+        : p.minutes <= 30 ? "학교 인근 거주 · 대중교통"
+        : p.minutes <= 60 ? "부산 시내 거주 · 대중교통"
+        : p.minutes <= 90 ? "부산 외곽 거주 · 대중교통"
+        : "장거리 통학 · 대중교통"}
+      </div>
+      <div style="margin-top:6px;">
+        이동 유형 예시 · 2020 부산대학교 통학시간 조사 기반
+      </div>`
+    :"2025 전국 "+getTransportName()+" 통근 분포 대표값")
+                    :isRegion
+                    ?"2020 지역별 평균 통근시간"
+                    :"OECD 국가별 평균 통근시간"
+            );
+
+        });
+
+        p.dot.addEventListener("pointermove",moveTooltip);
+        p.dot.addEventListener("pointerleave",hideTooltip);
+
+        p.dot.addEventListener("click",()=>{
+            if(finished) nextScene();
+        });
+
+    });
+
+    if(isRegion || isWorld){
+
+    points.forEach(p=>{
+
+        if(p.isPersona) return;
+
+        p.raceLabel = txt(
+            g,
+            p.startX,
+            p.startY-14,
+            p.name,
+            {
+                "text-anchor":"middle",
+                class:"svg-sans",
+                "font-size":9,
+                "font-weight":500,
+                fill:"#ffffff",
+                "pointer-events":"none"
+            }
+        );
+
+    });
+
+}
+
+const personaPoint = points.find(p=>p.isPersona);
+
+    const personaLabel = txt(
+        g,
+        personaPoint.startX,
+        personaPoint.startY-16,
+        `${activePersona.name} · ${activePersona.minutes}분`,
+        {
+            "text-anchor":"middle",
+            class:"svg-sans",
+            "font-size":10,
+          "font-weight":500,
+fill:"#ffffff",
+"pointer-events":"none"
+        }
+    );
+
+    /* 애니메이션 시간 */
+
+    const hasPreviousPositions =
+        points.some(p=>p.previous);
+
+    const arrangeDuration =
+        hasPreviousPositions?300:0;
+
+    const raceDuration =
+        Math.max(...points.map(p=>p.duration));
+
+    const holdDuration = 250;
+    const spreadDuration = 450;
+
+    const spreadStart =
+        arrangeDuration+raceDuration+holdDuration;
+
+    const totalDuration =
+        spreadStart+spreadDuration;
+
+    let virtualElapsed = 0;
+    let lastFrameTime = performance.now();
+
+    function animate(now){
+
+        const delta = Math.max(0,now-lastFrameTime);
+
+        lastFrameTime = now;
+        virtualElapsed += delta*networkSpeed;
+
+const raceElapsed = clamp(
+    virtualElapsed-arrangeDuration,
+    0,
+    raceDuration
+);
+
+const elapsedMinutes = Math.floor(
+    raceElapsed/raceMinuteMs
+);
+
+const arrived = points.filter(
+    p=>raceElapsed>=p.duration
+).length;
+
+raceStatus.innerHTML = `
+    <div style="font-size:13px;color:#999">
+        경과 시간
+    </div>
+
+    <div style="font-size:42px;font-weight:600;color:#fff">
+        ${elapsedMinutes}분
+    </div>
+
+    <div style="margin-top:16px;font-size:13px;color:#999">
+        도착
+    </div>
+
+    <div style="font-size:26px;color:#fff">
+        ${arrived} / ${points.length}
+    </div>
+`;
+
+        points.forEach(p=>{
+
+            let x;
+            let y;
+            let radius = p.r;
+
+            /* 1. 외곽 원으로 이동 */
+
+            if(virtualElapsed<arrangeDuration){
+
+                const progress = clamp(
+                    virtualElapsed/arrangeDuration,0,1
+                );
+
+                const eased = 1-Math.pow(1-progress,3);
+
+                const initialX = p.previous?.x??p.startX;
+                const initialY = p.previous?.y??p.startY;
+                const initialR = p.previous?.r??p.r;
+
+                x = initialX+(p.startX-initialX)*eased;
+                y = initialY+(p.startY-initialY)*eased;
+                radius = initialR+(p.r-initialR)*eased;
+
+            }
+
+            /* 2. 중앙 한 점으로 이동 */
+
+            else if(
+                virtualElapsed<arrangeDuration+raceDuration
+            ){
+
+                const elapsed =
+                    virtualElapsed-arrangeDuration;
+
+                const progress = clamp(
+                    elapsed/p.duration,0,1
+                );
+
+                x = p.startX+(cx-p.startX)*progress;
+                y = p.startY+(cy-p.startY)*progress;
+
+            }
+
+            /* 3. 중앙에서 대기 */
+
+            else if(virtualElapsed<spreadStart){
+
+                x = cx;
+                y = cy;
+
+            }
+
+            /* 4. 중앙에서 펼쳐지기 */
+
+            else{
+
+                const progress = clamp(
+                    (virtualElapsed-spreadStart)/spreadDuration,
+                    0,1
+                );
+
+                const eased = 1-Math.pow(1-progress,3);
+
+                x = cx+(p.stackX-cx)*eased;
+                y = cy+(p.stackY-cy)*eased;
+
+            }
+
+            p.dot.setAttribute("cx",x);
+p.dot.setAttribute("cy",y);
+p.dot.setAttribute("r",radius);
+
+if(p.raceLabel){
+
+    p.raceLabel.setAttribute("x",x);
+    p.raceLabel.setAttribute("y",y-radius-9);
+
+    const distance = Math.hypot(x-cx,y-cy);
+
+    const opacity = clamp(
+        (distance-55)/45,0,1
+    );
+
+    p.raceLabel.setAttribute(
+        "opacity",
+        virtualElapsed>=spreadStart?0:opacity
+    );
+
+}
+const trailProgress = clamp(
+    (virtualElapsed-arrangeDuration)/p.duration,
+    0,1
+);
+
+p.line.setAttribute(
+    "x2",
+    p.startX+(cx-p.startX)*trailProgress
+);
+
+p.line.setAttribute(
+    "y2",
+    p.startY+(cy-p.startY)*trailProgress
+);
+
+            if(p.isPersona){
+
+                const fade = clamp(
+                    (virtualElapsed-spreadStart)/spreadDuration,
+                    0,1
+                );
+
+                p.line.setAttribute("opacity",.8*(1-fade));
+
+                let labelX = x;
+                let labelY = y-radius-12;
+
+                if(virtualElapsed>=spreadStart){
+
+                    const progress = clamp(
+                        (virtualElapsed-spreadStart)/spreadDuration,
+                        0,1
+                    );
+
+                    const topOfStack =
+                        cy-(rows-1)*gapY/2-18;
+
+                    labelX = x+(cx-x)*progress;
+
+                    labelY +=
+                        (topOfStack-labelY)*progress;
+
+                }
+
+                personaLabel.setAttribute("x",labelX);
+                personaLabel.setAttribute("y",labelY);
+
+            }
+
+        });
+
+        if(virtualElapsed<totalDuration){
+
+            animationId = requestAnimationFrame(animate);
+
+        }else{
+
+            points.forEach(p=>{
+
+                p.dot.setAttribute("cx",p.stackX);
+                p.dot.setAttribute("cy",p.stackY);
+                p.dot.setAttribute("r",p.r);
+
+            });
+
+            finished = true;
+            animationId = null;
+
+        }
+
+    }
+
+    animationId = requestAnimationFrame(animate);
+
+    if(isPersonal){
+        drawNetworkLegend(g);
+    }else if(isRegion){
+        drawHorizontalLegend(g,REGION_LEGEND);
+    }else if(isWorld){
+        drawHorizontalLegend(g,WORLD_LEGEND);
+    }
+
+}
+/* =====================================
+   기존 장면과 새로운 경주 연결
+===================================== */
+
+const originalRenderScene = renderScene;
+
+
+renderScene = function(index){
+
+    if(!activePersona) return;
+
+
+    index = clamp(
+
+        index,
+
+        0,
+
+        SCENES.length-1
+
+    );
+
+
+    const previousKind =
+
+        SCENES[sceneIndex]?.kind;
+
+
+    const kind =
+
+        SCENES[index].kind;
+
+
+    const isRace = [
+
+        "network",
+
+        "regionRace",
+
+        "worldRace"
+
+    ].includes(kind);
+
+
+    /* 기존 경주 화면만 새로운 방식으로 교체 */
+
+    if(isRace){
+
+        let previousPositions = new Map();
+
+
+        if(
+
+            (previousKind === "regions" &&
+
+             kind === "regionRace")
+
+            ||
+
+            (previousKind === "world" &&
+
+             kind === "worldRace")
+
+        ){
+
+            previousPositions =
+
+                captureRaceBubbles();
+
+        }
+
+
+        clearViz();
+
+        stopMedia();
+
+        setSceneState(index);
+
+
+        /* 모든 경주에 재생 및 속도 조절 표시 */
+
+        networkControls.style.display =
+
+            "flex";
+
+
+        svg.classList.remove("data-enter");
+
+
+        renderUnifiedRace(
+
+            kind,
+
+            previousPositions
+
+        );
+
+
+        return;
+
+    }
+
+
+    /* 나머지 장면은 기존 코드 그대로 사용 */
+
+    originalRenderScene(index);
+
+
+    if(kind === "regions"){
+
+        localAdvance = () => {
+
+            renderScene(sceneIndex + 1);
+
+        };
+
+    }
+
+};
+
+
+/* =====================================
+   다시 재생 버튼
+
+   현재 보고 있는 경주만 다시 재생
+===================================== */
+
+byId("replayNetworkBtn")
+
+.addEventListener("click",event => {
+
+    event.stopImmediatePropagation();
+
+
+    if(!activePersona) return;
+
+
+    renderScene(sceneIndex);
+
+},true);
+
+
+/* =====================================
+   START
+===================================== */
+
+/* =====================================
+   TIME IN TRANSIT
+   ADDITIONAL DATA CHAPTERS
+===================================== */
+const extendedBuildScenes = buildScenes;
+
+buildScenes = function(p) {
+
+    const scenes = extendedBuildScenes(p);
+
+    function insertBefore(kind, items) {
+        const index = scenes.findIndex(
+            s => s.kind === kind
+        );
+
+        if (index !== -1) {
+            scenes.splice(index, 0, ...items);
+        }
+    }
+
+   if(p.id !== "jimin"){
+    insertBefore("people", [
+        {
+            kind: "lifeTimeline",
+            title: "8년의 이동",
+            narration:
+                "2019년부터 2026년까지. 대학 진학, 취업, 주거지와 이동수단의 변화는 서연 씨의 이동시간을 변화시킵니다."
+        }
+    ]);
+}
+
+    insertBefore("regions", [
+        {
+            kind: "history",
+            title: "길어지는 통근시간",
+            narration:
+                "2004년부터 2019년까지 \n대한민국의 평균 통근시간은\n65분에서 72.1분으로 증가했습니다."
+        },
+        {
+            kind: "commuteCause",
+            title: "왜 더 멀리 이동할까?",
+            narration:
+                "일자리의 공간적 집중과 주거비 부담은 \n주거지와 직장 사이의 거리를\n 확대하는 요인입니다."
+        }
+    ]);
+
+    scenes.splice(scenes.length - 1, 0,
+        {
+            kind: "leisure",
+            title: "이동 너머의 일상",
+            narration:
+                "국가별로 이동시간뿐 아니라 \n하루에 자유롭게 사용할 수 있는\n 여가시간에도 차이가 존재합니다."
+        },
+        {
+            kind: "timePoverty",
+            title: "시간의 빈곤",
+            narration:
+                "모두에게 하루는 24시간입니다. 하지만 필수적인 활동을 마친 후 남는 시간은 모두에게 같지 않습니다."
+        }
+    );
+
+    return scenes;
+};
+
+
+/* =====================================
+   DATA
+===================================== */
+
+const COMMUTE_HISTORY = [
+    {year:2004, national:65.0, capital:80.6, other:57.6},
+    {year:2019, national:72.1, capital:90.4, other:63.1}
+];
+
+
+   const LIFE_TIMELINE = [
+    {year:"2019", minutes:62},
+    {year:"2022", minutes:62},
+    {year:"2023", minutes:150},
+    {year:"2024", minutes:150},
+    {year:"2025", minutes:60},
+    {year:"2026", minutes:60}
+];
+
+const LEISURE_DATA = [
+    {name:"NORWAY", minutes:354},
+    {name:"GERMANY", minutes:341},
+    {name:"FRANCE", minutes:294},
+    {name:"JAPAN", minutes:269},
+    {name:"KOREA", minutes:258},
+    {name:"MEXICO", minutes:203}
+];
+
+function drawSource(g, value) {
+
+    txt(g,600,625,value,{
+        "text-anchor":"middle",
+        "font-size":8,
+        fill:C.muted,
+        class:"svg-sans"
+    });
+
+}
+
+
+/* =====================================
+   LIFE TIMELINE
+===================================== */
+
+function renderLifeTimeline() {
+
+    const g = el("g");
+
+    LIFE_TIMELINE.forEach((d,i)=>{
+
+        const x = 350 + i * 100;
+        const y = 350;
+        const r = Math.sqrt(d.minutes / 150) * 62;
+
+        const node = el("g",{},g);
+
+        el("circle",{
+            cx:x,
+            cy:y,
+            r:r,
+            fill:d.minutes === 150
+                ? C.pink
+                : C.cyan
+        },node);
+
+        txt(node,x,y+5,`${d.minutes}분`,{
+            "text-anchor":"middle",
+            "font-size":17,
+            "font-weight":600,
+            fill:"#ffffff"
+        });
+
+        txt(node,x,455,d.year,{
+            "text-anchor":"middle",
+            "font-size":13,
+            fill:C.ink
+        });
+
+    });
+
+    el("line",{
+        x1:365,
+        y1:480,
+        x2:845,
+        y2:480,
+        stroke:C.line,
+        "stroke-width":1
+    },g);
+
+    txt(g,600,525,
+        "2020–2021 · 코로나19 비대면 수업",{
+        "text-anchor":"middle",
+        "font-size":11,
+        fill:C.muted
+    });
+
+    drawSource(
+        g,
+        "가상 인물의 이동 기록 · 미래 시나리오 포함"
+    );
+
+}
+
+
+/* =====================================
+   COMMUTE HISTORY
+===================================== */
+
+function renderCommuteHistory() {
+
+    const g = el("g");
+
+    const series = [
+        {name:"수도권", key:"capital", color:C.pink},
+        {name:"전국", key:"national", color:C.cyan},
+        {name:"비수도권", key:"other", color:C.green}
+    ];
+
+    const positions = [400,800];
+    const gray = "#888888";
+
+    function getY(value){
+        return 530-(value-45)*7;
+    }
+
+    [50,60,70,80,90,100].forEach(value=>{
+
+        const y = getY(value);
+
+        el("line",{
+            x1:365,
+            y1:y,
+            x2:850,
+            y2:y,
+            stroke:"#262626",
+            "stroke-width":1
+        },g);
+
+        txt(g,350,y+4,value,{
+            "text-anchor":"end",
+            "font-size":9,
+            fill:C.muted
+        });
+
+    });
+
+    const defs = el("defs",{},g);
+    const animatedSeries = [];
+
+    series.forEach(s=>{
+
+        const first = COMMUTE_HISTORY[0][s.key];
+        const last = COMMUTE_HISTORY[1][s.key];
+
+        const x1 = positions[0];
+        const x2 = positions[1];
+        const y1 = getY(first);
+        const y2 = getY(last);
+
+        const gradientId = "history-gradient-"+s.key;
+
+        const gradient = el("linearGradient",{
+            id:gradientId,
+            gradientUnits:"userSpaceOnUse",
+            x1:x1,
+            y1:0,
+            x2:x2,
+            y2:0
+        },defs);
+
+        el("stop",{
+            offset:"0%",
+            "stop-color":gray
+        },gradient);
+
+        el("stop",{
+            offset:"100%",
+            "stop-color":s.color
+        },gradient);
+
+        const line = el("line",{
+            x1:x1,
+            y1:y1,
+            x2:x1,
+            y2:y1,
+            stroke:`url(#${gradientId})`,
+            "stroke-width":2.5,
+            "stroke-linecap":"round"
+        },g);
+
+        el("circle",{
+            cx:x1,
+            cy:y1,
+            r:5,
+            fill:gray
+        },g);
+
+        txt(g,x1,y1-18,`${first}분`,{
+            "text-anchor":"middle",
+            "font-size":13,
+            fill:"#aaaaaa"
+        });
+
+        const dot = el("circle",{
+            cx:x1,
+            cy:y1,
+            r:5,
+            fill:gray
+        },g);
+
+        const label = txt(g,x1,y1-18,"",{
+            "text-anchor":"middle",
+            "font-size":13,
+            fill:gray
+        });
+
+        const name = txt(g,x2+22,y2+4,s.name,{
+            "font-size":11,
+            fill:s.color,
+            opacity:0
+        });
+
+        animatedSeries.push({
+            x1,y1,x2,y2,
+            first,last,
+            line,dot,label,name,
+            color:s.color
+        });
+
+    });
+
+    const startTime = performance.now();
+    const duration = 3500;
+
+    function animateHistory(now){
+
+        if(!g.isConnected) return;
+
+        const p = Math.min(
+            1,(now-startTime)/duration
+        );
+
+        animatedSeries.forEach(d=>{
+
+            const x = d.x1+(d.x2-d.x1)*p;
+            const y = d.y1+(d.y2-d.y1)*p;
+
+            const value = d.first+(d.last-d.first)*p;
+
+            const color = d3.interpolateRgb(
+                gray,d.color
+            )(p);
+
+            d.line.setAttribute("x2",x);
+            d.line.setAttribute("y2",y);
+
+            d.dot.setAttribute("cx",x);
+            d.dot.setAttribute("cy",y);
+            d.dot.setAttribute("fill",color);
+
+            d.label.setAttribute("x",x);
+            d.label.setAttribute("y",y-18);
+            d.label.setAttribute("fill",color);
+
+            d.label.setAttribute(
+                "opacity",
+                Math.min(1,Math.max(0,(p-.12)/.1))
+            );
+
+            d.label.textContent =
+                Number(value.toFixed(1))+"분";
+
+            d.name.setAttribute(
+                "opacity",
+                Math.max(0,(p-.85)/.15)
+            );
+
+        });
+
+        if(p<1){
+            requestAnimationFrame(animateHistory);
+        }
+
+    }
+
+    requestAnimationFrame(animateHistory);
+
+    COMMUTE_HISTORY.forEach((d,i)=>{
+
+        txt(g,positions[i],560,d.year,{
+            "text-anchor":"middle",
+            "font-size":15,
+            fill:i===0?"#aaaaaa":C.ink
+        });
+
+    });
+
+    drawSource(
+        g,
+        "한국노동연구원 · 통근시간 실태와 결정요인 분석 (2024)"
+    );
+
+}
+
+/* =====================================
+   STRUCTURAL CAUSES
+===================================== */
+
+function renderCommuteCause(){
+
+    const g = el("g");
+
+    let mode = "housing";
+
+    const regionalData = {
+        "서울특별시": [111.6,74.4],
+        "부산광역시": [61.0,60.6],
+        "대구광역시": [75.6,56.0],
+        "인천광역시": [79.9,70.0],
+        "광주광역시": [59.9,51.2],
+        "대전광역시": [70.1,52.4],
+        "울산광역시": [67.2,47.6],
+        "세종특별자치시": [84.6,53.0],
+        "경기도": [94.2,70.6],
+        "강원도": [52.5,39.4],
+        "충청북도": [60.6,44.2],
+        "충청남도": [57.5,42.0],
+        "전라북도": [44.4,41.6],
+        "전라남도": [40.2,39.8],
+        "경상북도": [48.9,40.2],
+        "경상남도": [50.0,45.4],
+        "제주특별자치도": [68.9,42.6]
+    };
+
+   const colors = [
+    C.blue1,
+    C.blue2,
+    C.cyan,
+    C.green,
+    C.yellow,
+    C.orange,
+    C.pink
+];
+    function getValue(name){
+        const data = regionalData[name];
+
+        if(!data) return null;
+
+        return data[mode==="housing" ? 0 : 1];
+    }
+
+    function getColor(value){
+
+        if(value===null) return "#333333";
+
+        const limits = mode==="housing"
+            ? [45,55,65,75,90,100]
+            : [40,43,47,53,65,70];
+
+        const index = limits.findIndex(v=>value<v);
+
+        return colors[index===-1 ? 6 : index];
+    }
+
+    const mapURL =
+        "https://raw.githubusercontent.com/" +
+        "southkorea/southkorea-maps/master/" +
+        "kostat/2018/json/" +
+        "skorea-provinces-2018-geo.json";
+
+    const mapLayer = el("g",{},g);
+    const hoverLayer = el("g",{
+        "pointer-events":"none"
+    },g);
+
+    const hitLayer = el("g",{},g);
+    const infoLayer = leftAlignedGroup(g);
+    const legendLayer = el("g",{},g);
+    const buttonLayer = leftAlignedGroup(g);
+
+    const regions = [];
+
+    function showInfo(name){
+
+        infoLayer.innerHTML = "";
+
+        if(!name){
+
+            txt(infoLayer,0,330,
+                "지역에 커서를 올려보세요",{
+                    "font-size":12,
+                    fill:C.muted
+                });
+
+            return;
+        }
+
+        const value = getValue(name);
+        const color = getColor(value);
+
+        txt(infoLayer,0,330,name,{
+            "font-size":19,
+            "font-weight":600,
+            fill:C.ink
+        });
+
+        if(value===null){
+
+            txt(infoLayer,0,380,
+                "데이터 미확보",{
+                    "font-size":14,
+                    fill:C.muted
+                });
+
+            return;
+        }
+
+        txt(infoLayer,0,400,
+            `${value.toFixed(1)}${mode==="housing"?"만원":"분"}`,{
+                "font-size":42,
+                "font-weight":700,
+                fill:color
+            });
+
+    }
+
+function drawButtons(){
+
+    buttonLayer.innerHTML = "";
+
+    const x1 = 16;
+    const x2 = 284;
+    const y = 267;
+
+    el("rect",{
+        x:0,
+        y:225,
+        width:300,
+        height:62,
+        rx:10,
+        fill:"#E8E8E5"
+    },buttonLayer);
+
+    const leftLabel = txt(buttonLayer,x1,246,"주거비",{
+        "font-size":11,
+        "font-weight":600,
+        fill:"#111111"
+    });
+
+    const rightLabel = txt(buttonLayer,x2,246,"통근시간",{
+        "text-anchor":"end",
+        "font-size":11,
+        "font-weight":600,
+        fill:"#777777"
+    });
+
+    el("line",{
+        x1:x1,y1:y,
+        x2:x2,y2:y,
+        stroke:"#B5B5B5",
+        "stroke-width":4,
+        "stroke-linecap":"round"
+    },buttonLayer);
+
+    const progress = el("line",{
+        x1:x1,y1:y,
+        x2:x1,y2:y,
+        stroke:"#222222",
+        "stroke-width":4,
+        "stroke-linecap":"round"
+    },buttonLayer);
+
+    const handle = el("circle",{
+        cx:x1,
+        cy:y,
+        r:7,
+        fill:"#222222"
+    },buttonLayer);
+
+    const hit = el("rect",{
+        x:x1-12,
+        y:y-15,
+        width:x2-x1+24,
+        height:30,
+        fill:"transparent",
+        cursor:"ew-resize"
+    },buttonLayer);
+
+    let current = mode==="housing" ? 0 : 1;
+    let dragging = false;
+    let animation = 0;
+
+    function update(t){
+
+        t = Math.max(0,Math.min(1,t));
+        current = t;
+
+        const position = x1+(x2-x1)*t;
+
+        handle.setAttribute("cx",position);
+        progress.setAttribute("x2",position);
+
+      leftLabel.setAttribute(
+    "fill",
+    d3.interpolateRgb("#111111","#777777")(t)
+);
+
+rightLabel.setAttribute(
+    "fill",
+    d3.interpolateRgb("#777777","#111111")(t)
+);
+
+        const nextMode = t<.5 ? "housing" : "commute";
+
+        if(mode!==nextMode){
+
+            mode = nextMode;
+            hoverLayer.innerHTML = "";
+
+            drawLegend();
+            showInfo(null);
+        }
+
+        regions.forEach(r=>{
+
+            const data = regionalData[r.name];
+
+            if(!data) return;
+
+            const housingIndex =
+                [45,55,65,75,90,100]
+                .filter(v=>data[0]>=v).length;
+
+            const commuteIndex =
+                [40,43,47,53,65,70]
+                .filter(v=>data[1]>=v).length;
+
+            const color = d3.interpolateRgb(
+                colors[housingIndex],
+                colors[commuteIndex]
+            )(t);
+
+            r.node.setAttribute("fill",color);
+        });
+    }
+
+    function move(event){
+
+        const point = d3.pointer(event,buttonLayer);
+
+        update((point[0]-x1)/(x2-x1));
+    }
+
+    hit.addEventListener("pointerdown",event=>{
+
+        event.stopPropagation();
+
+        cancelAnimationFrame(animation);
+
+        dragging = true;
+
+        hit.setPointerCapture(event.pointerId);
+
+        move(event);
+    });
+
+    hit.addEventListener("pointermove",event=>{
+
+        if(dragging) move(event);
+    });
+
+    function snap(){
+
+        dragging = false;
+
+        const from = current;
+        const to = from<.5 ? 0 : 1;
+        const start = performance.now();
+
+        function animate(now){
+
+            if(!g.isConnected || dragging) return;
+
+            const p = Math.min(1,(now-start)/400);
+            const eased = 1-Math.pow(1-p,3);
+
+            update(from+(to-from)*eased);
+
+            if(p<1){
+                animation = requestAnimationFrame(animate);
+            }
+        }
+
+        animation = requestAnimationFrame(animate);
+    }
+
+    hit.addEventListener("pointerup",snap);
+    hit.addEventListener("pointercancel",snap);
+
+    hit.addEventListener("click",event=>{
+        event.stopPropagation();
+    });
+
+    update(current);
+}
+
+    function drawLegend(){
+
+        legendLayer.innerHTML = "";
+
+        const labels = mode==="housing"
+            ? ["<45","45–55","55–65","65–75",
+               "75–90","90–100","100+"]
+            : ["<40","40–43","43–47","47–53",
+               "53–65","65–70","70+"];
+
+        txt(legendLayer,1050,215,
+            mode==="housing"?"평균 월세 (만원)":"왕복 이동시간 (분)",{
+                "text-anchor":"middle",
+                "font-size":9,
+                fill:C.muted
+            });
+
+       drawHorizontalLegend(
+    legendLayer,
+    labels.map((label,i)=>[colors[i],label])
+);
+
+
+       txt(legendLayer,740,622,
+            mode==="housing"
+                ? "한국부동산원 · 전국주택가격동향조사 · 2024.12"
+                : "2020 인구주택총조사 · 통근·통학 평균 · 왕복 환산",{
+                "text-anchor":"middle",
+                "font-size":8,
+                fill:C.muted
+            });
+    }
+
+    drawButtons();
+    drawLegend();
+    showInfo(null);
+
+    d3.json(mapURL).then(geo=>{
+
+        if(!g.isConnected) return;
+
+        const projection =
+    d3.geoMercator().fitExtent(
+        [[434,127.5],[1046,552.5]],
+        geo
+    );
+
+        const pathGenerator = d3.geoPath()
+            .projection(projection);
+
+        geo.features.forEach(feature=>{
+
+            const name = feature.properties.name;
+            const pathData = pathGenerator(feature);
+
+            const region = el("path",{
+                d:pathData,
+                fill:getColor(getValue(name)),
+                stroke:"#000000",
+                "stroke-width":.65,
+                "pointer-events":"none"
+            },mapLayer);
+
+            region.style.transition = "fill .5s ease";
+
+            regions.push({
+                name:name,
+                node:region
+            });
+
+            const hit = el("path",{
+                d:pathData,
+                fill:"transparent",
+                cursor:"pointer",
+                "pointer-events":"fill"
+            },hitLayer);
+
+            hit.addEventListener("pointerenter",()=>{
+
+                hoverLayer.innerHTML = "";
+
+                regions.forEach(r=>{
+                    r.node.style.opacity = "1";
+                });
+
+                region.style.opacity = "0";
+
+                const enlarged = el("path",{
+                    d:pathData,
+                    fill:getColor(getValue(name)),
+                    stroke:"#ffffff",
+                    "stroke-width":1
+                },hoverLayer);
+
+                enlarged.style.transformBox = "fill-box";
+                enlarged.style.transformOrigin = "center";
+
+                enlarged.style.filter =
+                    "drop-shadow(0 4px 10px #000)";
+
+                enlarged.animate(
+                    [
+                        {transform:"scale(1)"},
+                        {transform:"scale(1.1)"}
+                    ],
+                    {
+                        duration:220,
+                        fill:"forwards",
+                        easing:"ease-out"
+                    }
+                );
+
+                showInfo(name);
+
+            });
+
+            hit.addEventListener("pointerleave",()=>{
+
+                region.style.opacity = "1";
+                hoverLayer.innerHTML = "";
+                showInfo(null);
+
+            });
+
+        });
+
+    }).catch(error=>{
+
+        console.error(error);
+
+        if(g.isConnected){
+            txt(g,740,350,"지도를 불러오지 못했습니다.",{
+                "text-anchor":"middle",
+                fill:C.muted,
+                "font-size":12
+            });
+        }
+
+    });
+
+}
+
+
+/* =====================================
+   WORLD LEISURE BUBBLES
+===================================== */
+
+function renderLeisure(){
+
+    const g = el("g");
+
+    const items = LEISURE_DATA.map((d,i)=>{
+
+        const angle = i/LEISURE_DATA.length
+            *Math.PI*2;
+
+        const x = 600+Math.cos(angle)*150;
+        const y = 365+Math.sin(angle)*150;
+
+        const r = Math.sqrt(d.minutes/354)*65;
+
+        const node = el("g",{
+            cursor:"pointer",
+            transform:`translate(${x},${y})`
+        },g);
+
+        el("circle",{
+            cx:0,
+            cy:0,
+            r:r,
+            fill:d.name==="KOREA"
+                ?C.pink
+                :C.cyan
+        },node);
+
+        txt(node,0,-5,d.name,{
+            "text-anchor":"middle",
+            "font-size":10,
+            "font-weight":600,
+            fill:"#ffffff"
+        });
+
+        txt(node,0,18,`${d.minutes}분`,{
+            "text-anchor":"middle",
+            "font-size":15,
+            "font-weight":600,
+            fill:"#ffffff"
+        });
+
+        const item = {
+            ...d,
+            x,y,r,node,
+            vx:0,
+            vy:0,
+            hovered:false
+        };
+
+        node.addEventListener("pointerenter",event=>{
+
+            item.hovered=true;
+
+            showTooltip(
+                event,
+                d.name,
+                d.minutes,
+                "하루 평균 여가시간"
+            );
+
+        });
+
+        node.addEventListener(
+            "pointermove",
+            moveTooltip
+        );
+
+        node.addEventListener("pointerleave",()=>{
+
+            item.hovered=false;
+            hideTooltip();
+
+        });
+
+        return item;
+
+    });
+
+    animateBubbles(items,{
+        centerX:600,
+        centerY:365,
+        centerForce:.001,
+        damping:.86,
+        gap:8
+    });
+
+    drawSource(
+        g,
+        "OECD Time Use Database · 국가별 조사연도 상이"
+    );
+
+}
+
+
+/* =====================================
+   TIME POVERTY
+===================================== */
+
+function renderTimePoverty(){
+
+    const g = el("g");
+
+    let commute = activePersona.minutes;
+
+    function draw(){
+
+        g.innerHTML="";
+
+        const freeTime = 300-commute;
+
+        const activities = [
+            {name:"수면",value:480,color:"#444444"},
+            {name:"근무",value:480,color:"#888888"},
+            {name:"필수생활",value:180,color:C.green},
+            {name:"통근",value:commute,color:C.pink},
+            {name:"재량시간",value:freeTime,color:C.cyan}
+        ];
+
+        const cx=600;
+        const cy=350;
+        const r=132;
+
+        const circumference=2*Math.PI*r;
+
+        let offset=0;
+
+        activities.forEach(d=>{
+
+            const length =
+                d.value/1440*circumference;
+
+            el("circle",{
+                cx,cy,r,
+                fill:"none",
+                stroke:d.color,
+                "stroke-width":34,
+                "stroke-dasharray":
+                    `${length} ${circumference}`,
+                "stroke-dashoffset":-offset,
+                transform:`rotate(-90 ${cx} ${cy})`
+            },g);
+
+            offset+=length;
+
+        });
+
+        txt(g,cx,cy-35,"FREE TIME",{
+            "text-anchor":"middle",
+            "font-size":10,
+            fill:C.muted,
+            "letter-spacing":2
+        });
+
+        txt(g,cx,cy+15,`${freeTime}`,{
+            "text-anchor":"middle",
+            "font-size":48,
+            "font-weight":600,
+            fill:C.ink
+        });
+
+        txt(g,cx,cy+40,"MINUTES",{
+            "text-anchor":"middle",
+            "font-size":11,
+            fill:C.muted
+        });
+
+        activities.forEach((d,i)=>{
+
+            const y=270+i*38;
+
+            el("circle",{
+                cx:825,
+                cy:y,
+                r:5,
+                fill:d.color
+            },g);
+
+            txt(g,840,y+4,d.name,{
+                "font-size":10,
+                fill:C.ink
+            });
+
+            txt(g,985,y+4,`${d.value}분`,{
+                "text-anchor":"end",
+                "font-size":10,
+                fill:C.ink
+            });
+
+        });
+
+        const buttonLayer = leftAlignedGroup(g);
+
+        [-30,30].forEach((delta,i)=>{
+
+            const x=75+i*180;
+
+            const button=el("g",{
+                cursor:"pointer"
+            },buttonLayer);
+
+            el("rect",{
+                x:x-75,
+                y:535,
+                width:150,
+                height:40,
+                rx:20,
+                fill:"#111111",
+                stroke:"#555555"
+            },button);
+
+            txt(button,x,560,
+                delta<0
+                    ?"통근 −30분"
+                    :"통근 +30분",{
+                "text-anchor":"middle",
+                "font-size":11,
+                fill:C.ink
+            });
+
+            button.addEventListener("click",()=>{
+
+                commute=clamp(
+                    commute+delta,
+                    0,
+                    300
+                );
+
+                draw();
+
+            });
+
+        });
+
+        drawSource(
+            g,
+            "수면 8시간 · 근무 8시간 · 기타 필수생활 3시간을 가정한 시뮬레이션"
+        );
+
+    }
+
+    draw();
+
+}
+
+
+/* =====================================
+   EXTENDED SCENE RENDERING
+===================================== */
+const extendedRenderScene = renderScene;
+
+renderScene = function(index){
+
+    const kind = SCENES[index]?.kind;
+
+    const extraRenderers = {
+        lifeTimeline:renderLifeTimeline,
+        history:renderCommuteHistory,
+        commuteCause:renderCommuteCause,
+        leisure:renderLeisure,
+        timePoverty:renderTimePoverty
+    };
+
+    const renderer = extraRenderers[kind];
+
+    if(!renderer){
+
+    extendedRenderScene(index);
+    return;
+
+}
+
+    clearViz();
+    stopMedia();
+    setSceneState(index);
+
+    renderer();
+
+    svg.classList.remove("data-enter");
+
+    void svg.getBoundingClientRect();
+
+    svg.classList.add("data-enter");
+
+};
+
+
+/* =====================================
+   CROWD DATA VISUALIZATION
+===================================== */
+
+const CROWD_DATA = {
+
+    /* 2019–2022 대학생 */
+   jimin: {
+    image: "assets/campus.jpg",
+    group: "부산대학교 학생",
+    unit: "통학시간",
+    source: "부산대 학생 통학시간 조사 기반 대표값",
+
+points: [
+    {x:16, y:76, minutes:10, residence:"교내 기숙사", transport:"도보"},
+    {x:26, y:61, minutes:20, residence:"학교 인근 자취", transport:"도보"},
+    {x:29, y:71, minutes:30, residence:"학교 인근 자취", transport:"도보"},
+    {x:45, y:62, minutes:120, residence:"타 지역 본가", transport:"지하철"},
+    {x:52,y:76,minutes:100, residence:"부산 시내 본가", transport:"지하철"},
+    {x:60, y:54, minutes:180, residence:"부산 시내 본가", transport:"시내버스"},
+    {x:66, y:68, minutes:60, residence:"부산 시내 본가", transport:"지하철"},
+    {x:79, y:59, minutes:90, residence:"부산 외곽 본가", transport:"버스 · 지하철"},
+    {x:88, y:68, minutes:15, residence:"학교 인근 자취", transport:"도보"}
+]
+},
+
+    /* 2023–2026 수도권 직장인 */
+
+    seoyeon: {
+        image: "assets/seoul.jpg",
+        group: "수도권 직장인",
+        unit: "통근시간",
+        source: "서울 통근시간 분포 기반 대표값",
+
+      points: [
+    {x:16, y:29.9, minutes:105, residence:"경기 광명 → 서울 강남", transport:"지하철 · 버스"},
+    {x:25.2, y:22.2, minutes:74, residence:"서울 노원 → 서울 종로", transport:"지하철"},
+    {x:41.4, y:11.8, minutes:210, residence:"경기 평택 → 서울 강남", transport:"지하철 · 버스"},
+    {x:36, y:40.6, minutes:148, residence:"경기 수원 → 서울 여의도", transport:"지하철"},
+    {x:66.3, y:20.8, minutes:129, residence:"경기 용인 → 서울 강남", transport:"지하철"},
+    {x:82, y:18.1, minutes:68, residence:"서울 마포 → 서울 강남", transport:"지하철"},
+    {x:19.8, y:65.8, minutes:62, residence:"서울 관악 → 서울 여의도", transport:"지하철"},
+    {x:39.3, y:75.4, minutes:87, residence:"서울 강서 → 서울 종로", transport:"지하철"},
+    {x:76, y:76, minutes:195, residence:"인천 송도 → 서울 강남", transport:"지하철 · 버스"}
+]
+    },
+
+    /* 2027–2028 서울 거주 직장인 */
+
+    hyunwoo: {
+        image: "assets/traffic.jpg",
+        group: "자동차 통근자",
+        unit: "통근시간",
+        source: "자동차 통근 비교를 위한 가상 설정값",
+
+       points: [
+    {x:17.5, y:69.5, minutes:30},
+    {x:25, y:55, minutes:45},
+    {x:37, y:53, minutes:80},
+    {x:48, y:65, minutes:110},
+    {x:60, y:54.5, minutes:40},
+    {x:68, y:50, minutes:90},
+    {x:75, y:61.5, minutes:110},
+    {x:88.2, y:70, minutes:75}
+]
+    }
+
+};
+
+
+const crowdOverlay = byId("crowdOverlay");
+
+
+/* 군중 데이터 표시 */
+
+function renderCrowdOverlay(){
+
+    crowdOverlay.innerHTML = "";
+
+    const sc = SCENES[sceneIndex];
+
+    if(!sc?.crowd || !activePersona){
+        return;
+    }
+
+    const data = CROWD_DATA[activePersona.id];
+
+    if(!data || !docImage.naturalWidth){
+        return;
+    }
+
+    const w = crowdOverlay.clientWidth;
+    const h = crowdOverlay.clientHeight;
+
+    const iw = docImage.naturalWidth;
+    const ih = docImage.naturalHeight;
+
+    /* object-fit: cover 좌표 보정 */
+
+    const scale = Math.max(w / iw, h / ih);
+
+    const imageW = iw * scale;
+    const imageH = ih * scale;
+
+    const offsetX = (w - imageW) / 2;
+    const offsetY = (h - imageH) / 2;
+
+    const imageLayer = document.createElement("div");
+
+Object.assign(imageLayer.style, {
+    position: "absolute",
+    left: `${offsetX}px`,
+    top: `${offsetY}px`,
+    width: `${imageW}px`,
+    height: `${imageH}px`,
+    pointerEvents: "none"
+});
+
+crowdOverlay.appendChild(imageLayer);
+
+    data.points.forEach(d => {
+
+        const minutes = d.persona
+            ? activePersona.minutes
+            : d.minutes;
+
+        const marker =
+            document.createElement("div");
+
+        marker.className = "crowd-marker";
+
+        if(d.persona){
+            marker.classList.add("is-persona");
+        }
+
+        marker.style.left = `${d.x}%`;
+marker.style.top = `${d.y}%`;
+
+        marker.style.setProperty(
+            "--marker-color",
+            d.persona
+                ? "#ffffff"
+                : colorForMinutes(minutes)
+        );
+
+        const label =
+            document.createElement("span");
+
+        label.className = "crowd-time";
+
+        label.textContent = `${minutes}분`;
+
+        marker.appendChild(label);
+
+
+        /* 기존 툴팁 재사용 */
+
+        marker.addEventListener(
+            "pointerenter",
+            event => {
+
+          showTooltip(
+    event,
+    d.persona
+        ? activePersona.name
+        : data.group,
+    minutes,
+    d.residence
+        ? `<div style="font-size:13px; color:#111; line-height:1.8;">
+            ${d.residence}<br>
+            ${d.transport}
+           </div>
+           <div style="margin-top:6px;">
+            왕복 통학시간 · 가상 사례
+           </div>`
+        : d.persona
+            ? `가상 인물의 하루 왕복 ${data.unit}`
+            : data.source
+);
+
+            }
+        );
+
+        marker.addEventListener(
+            "pointermove",
+            moveTooltip
+        );
+
+        marker.addEventListener(
+            "pointerleave",
+            hideTooltip
+        );
+
+        imageLayer.appendChild(marker);
+
+    });
+
+}
+
+
+/* 사진 로딩 및 화면 크기 변경 대응 */
+
+docImage.addEventListener(
+    "load",
+    renderCrowdOverlay
+);
+
+window.addEventListener(
+    "resize",
+    renderCrowdOverlay
+);
+
+
+/* 다른 페이지로 이동하면 데이터 제거 */
+
+const stopMediaWithCrowd = stopMedia;
+
+stopMedia = function(){
+
+    crowdOverlay.innerHTML = "";
+
+    hideTooltip();
+
+    stopMediaWithCrowd();
+
+};
+
+
+/* 기존 페이지 구조 확장 */
+
+const buildScenesWithCrowd = buildScenes;
+
+buildScenes = function(p){
+
+    const scenes = buildScenesWithCrowd(p);
+
+    // 대학생 시기에는 서울 평균 통근시간 제외
+    if(p.id === "jimin"){
+        const index = scenes.findIndex(
+            sc => sc.kind === "seoulAverage"
+        );
+
+        if(index !== -1){
+            scenes.splice(index, 1);
+        }
+    }
+
+    const crowdScene = scenes.find(
+        sc =>
+            sc.kind === "story" &&
+            sc.kicker === "03 / SEOUL"
+    );
+
+    if(crowdScene && CROWD_DATA[p.id]){
+
+        crowdScene.crowd = true;
+
+        crowdScene.image =
+            CROWD_DATA[p.id].image;
+
+        crowdScene.narration = p.seoul;
+
+    }
+
+    return scenes;
+
+};
+
+
+/* =====================================
+   UNIVERSITY CHAPTER
+===================================== */
+
+const buildScenesBeforeUniversity = buildScenes;
+
+buildScenes = function(p){
+
+    const scenes = buildScenesBeforeUniversity(p);
+
+    // 지하철 통근 시기
+    if(p.id === "seoyeon"){
+
+        return scenes.filter(sc =>
+
+            ![
+                "lifeTimeline",
+                "world",
+                "worldRace",
+                "leisure",
+                "timePoverty"
+            ].includes(sc.kind)
+
+            && sc.kicker !== "05 / WORLD"
+
+            && sc.kicker !== "06 / EPILOGUE"
+
+        );
+
+    }
+
+    // 자가용 통근 시기
+    // 자가용 통근 시기
+if(p.id === "hyunwoo"){
+
+    const result = scenes.filter(sc =>
+
+        ![
+            "history",
+            "commuteCause",
+            "regions",
+            "regionRace",
+            "koreaAverage",
+            "leisure",
+            "timePoverty"
+        ].includes(sc.kind)
+
+        && sc.kicker !== "04 / KOREA"
+
+        && sc.kicker !== "06 / EPILOGUE"
+
+    );
+
+    const worldRace = result.find(
+        sc => sc.kind === "worldRace"
+    );
+
+    return [
+
+    ...result.filter(
+        sc => sc.kind !== "worldRace"
+    ),
+
+    worldRace,
+
+    {
+        kind:"leisureComparison",
+        title:"통근시간으로 인한 시간 격차",
+        narration:
+            "하루 동안 자유롭게 사용할 수 있는 시간은 국가마다 다릅니다.\n노르웨이와 대한민국의 여가시간을 비교해 봅니다."
+    },
+
+    {
+        kind:"commuteMentalHealth",
+        title:"길어지는 통근, 무거워지는 일상",
+        narration:
+            "통근시간이 길어질수록 우울감, 불안감, 피로의 오즈가 높아지는 경향이 나타납니다.\n\n통근시간을 선택해 변화를 살펴보세요."
+    },
+
+    {
+        kind:"commuteSatisfaction",
+        title:"통근시간과 삶의 만족도",
+        narration:
+            "장시간 통근자에게서 상대적으로 낮은 삶의 만족도가 나타납니다.\n\n통근시간에 따른 만족 비율을 비교해 봅니다."
+    },
+
+    {
+        kind:"conclusion",
+        title:"",
+        narration:""
+    }
+
+].filter(Boolean);
+
+}
+
+    const prologue = scenes.find(
+        sc => sc.kicker === "01 / PROLOGUE"
+    );
+
+    const transit = scenes.find(
+        sc => sc.kicker === "02 / IN TRANSIT"
+    );
+
+    const crowd = scenes.find(
+        sc => sc.crowd === true
+    );
+
+    const race = scenes.find(
+        sc => sc.kind === "network"
+    );
+
+    return [
+
+        prologue,
+
+        transit,
+
+        crowd,
+
+        race,
+
+        {
+            kind:"studentAverage",
+            title:"부산대 학생들의 평균 통학시간",
+            narration:
+                `서연 씨의 하루 왕복 통학시간은 ${p.minutes}분입니다. \n 부산대학교 학생들의 통학시간 조사 결과와 비교해 봅니다.`
+        },
+
+      {
+    kind:"studentRegion",
+    title:"어느 지역에서 학교를 다니시나요?",
+    narration:
+        "우리가 어디에 거주하는지에 따라 매일 이동에 사용하는 시간은 달라집니다.\n전국 17개 시도의 평균 통근·통학시간을 비교해 봅니다."
+},
+
+    ].filter(Boolean);
+
+};
+
+
+/* =====================================
+   UNIVERSITY DATA VISUALIZATION
+===================================== */
+
+function universityBubble(g,x,y,value,name,color){
+
+    const circle = el("circle",{
+        cx:x,
+        cy:y,
+        r:0,
+        fill:color,
+        cursor:"pointer"
+    },g);
+
+    const textColor =
+        color === "#ffffff" ? "#000000" : "#ffffff";
+
+    const nameLabel = txt(g,x,y-8,name,{
+        "text-anchor":"middle",
+        "font-size":10,
+        "font-weight":600,
+        fill:textColor,
+        opacity:0,
+        "pointer-events":"none"
+    });
+
+    const numberLabel = txt(g,x,y+19,"0분",{
+        "text-anchor":"middle",
+        "font-size":22,
+        "font-weight":700,
+        fill:textColor,
+        opacity:0,
+        "pointer-events":"none"
+    });
+
+    const start = performance.now();
+    const msPerMinute = 80;
+
+    function animate(now){
+
+        if(!circle.isConnected) return;
+
+        const current = Math.min(
+            value,
+            (now-start)/msPerMinute
+        );
+
+        circle.setAttribute(
+            "r",
+            Math.sqrt(current/150)*100
+        );
+
+        numberLabel.textContent =
+            `${Math.round(current)}분`;
+
+        const opacity = Math.min(1,current/20);
+
+        nameLabel.setAttribute("opacity",opacity);
+        numberLabel.setAttribute("opacity",opacity);
+
+        if(current < value){
+            requestAnimationFrame(animate);
+        }
+    }
+
+    requestAnimationFrame(animate);
+}
+
+
+function renderStudentAverage(){
+
+    const g = el("g");
+
+    const average =
+        BUSAN_STUDENT_SAMPLE.reduce(
+            (sum,v)=>sum+v,0
+        ) / BUSAN_STUDENT_SAMPLE.length;
+
+    universityBubble(
+        g,480,350,
+        activePersona.minutes,
+        "김서연",
+        "#ffffff"
+    );
+
+    universityBubble(
+        g,720,350,
+        average,
+        "조사 평균",
+        colorForMinutes(average)
+    );
+
+    const difference =
+        Math.round(activePersona.minutes-average);
+
+    const description = difference === 0
+        ? "조사 평균과 같습니다."
+        : `조사 평균보다 ${Math.abs(difference)}분 ${
+            difference > 0 ? "깁니다." : "짧습니다."
+        }`;
+
+    txt(g,600,525,description,{
+        "text-anchor":"middle",
+        "font-size":15,
+        fill:C.ink
+    });
+
+txt(g,600,550,
+    "부산대학교 학생 60명 통학시간 조사 · 부산연구(2020)",{
+    "text-anchor":"middle",
+    "font-size":8,
+    fill:C.muted
+});
+
+txt(g,600,565,
+    "일부 시각화 데이터는 원본 조사 분포를 기반으로 재구성한 추정값입니다.",{
+    "text-anchor":"middle",
+    "font-size":8,
+    fill:C.muted
+});
+
+}
+
+
+function renderStudentRegion(){
+
+    const g = el("g");
+
+    const studentTimes = {
+        "서울특별시": 74.4,
+        "부산광역시": 60.6,
+        "대구광역시": 56.0,
+        "인천광역시": 70.0,
+        "광주광역시": 51.2,
+        "대전광역시": 52.4,
+        "울산광역시": 47.6,
+        "세종특별자치시": 53.0,
+        "경기도": 70.6,
+        "강원도": 39.4,
+        "충청북도": 44.2,
+        "충청남도": 42.0,
+        "전라북도": 41.6,
+        "전라남도": 39.8,
+        "경상북도": 40.2,
+        "경상남도": 45.4,
+        "제주특별자치도": 42.6
+    };
+
+    /* 지역별 색상 */
+
+  function mapColor(v){
+
+    if(v==null) return "#333333";
+
+    if(v<40) return C.blue1;
+    if(v<43) return C.blue2;
+    if(v<47) return C.cyan;
+    if(v<53) return C.green;
+    if(v<65) return C.yellow;
+    if(v<72) return C.orange;
+
+    return C.pink;
+}
+
+    const mapURL =
+        "https://raw.githubusercontent.com/" +
+        "southkorea/southkorea-maps/master/" +
+        "kostat/2018/json/" +
+        "skorea-provinces-2018-geo.json";
+
+    const loading = txt(g,600,350,
+        "지도를 불러오는 중",{
+            "text-anchor":"middle",
+            "font-size":12,
+            fill:C.muted
+        }
+    );
+
+    d3.json(mapURL).then(geo=>{
+
+        if(!g.isConnected) return;
+
+        loading.remove();
+
+       const projection =
+    d3.geoMercator().fitExtent(
+        [[434,127.5],[1046,552.5]],
+        geo
+    );
+
+        const pathGenerator =
+            d3.geoPath().projection(projection);
+
+
+        /* 레이어 순서 고정 */
+
+        const baseLayer = el("g",{
+            "pointer-events":"none"
+        },g);
+
+        const hoverLayer = el("g",{
+            "pointer-events":"none"
+        },g);
+
+        const hitLayer = el("g",{},g);
+
+        const infoLayer = leftAlignedGroup(g,{"pointer-events":"none"});
+
+        let activeRegion = null;
+
+
+        function resetInfo(){
+
+            infoLayer.innerHTML = "";
+
+            txt(infoLayer,0,285,
+                "지역에 커서를 올려보세요",{
+                    "text-anchor":"start",
+                    "font-size":12,
+                    fill:C.muted
+                }
+            );
+
+        }
+
+        resetInfo();
+
+
+        function resetHover(){
+
+            if(activeRegion){
+
+                activeRegion.style.opacity = "1";
+
+                activeRegion = null;
+
+            }
+
+            hoverLayer.innerHTML = "";
+
+            resetInfo();
+
+        }
+
+
+        geo.features.forEach(feature=>{
+
+            const name = feature.properties.name;
+
+            const value = studentTimes[name] ?? null;
+
+            const color = mapColor(value);
+
+            const pathData = pathGenerator(feature);
+
+
+            /* 기본 지도 */
+
+            const region = el("path",{
+
+                d:pathData,
+
+                fill:color,
+
+                stroke:"#000000",
+
+                "stroke-width":.65,
+
+                "pointer-events":"none"
+
+            },baseLayer);
+
+
+            /* 고정된 마우스 감지 영역 */
+
+            const hitArea = el("path",{
+
+                d:pathData,
+
+                fill:"transparent",
+
+                stroke:"none",
+
+                cursor:"pointer",
+
+                "pointer-events":"fill"
+
+            },hitLayer);
+
+
+            hitArea.addEventListener(
+                "pointerenter",()=>{
+
+                    resetHover();
+
+                    activeRegion = region;
+
+
+                    /* 기본 지역 숨기기 */
+
+                    region.style.opacity = "0";
+
+
+                    /* 가장 앞에 확대된 지역 생성 */
+
+                    const enlarged = el("path",{
+
+                        d:pathData,
+
+                        fill:color,
+
+                        stroke:"#ffffff",
+
+                        "stroke-width":1,
+
+                        "stroke-linejoin":"round",
+
+                        "pointer-events":"none"
+
+                    },hoverLayer);
+
+
+                    enlarged.style.transformBox =
+                        "fill-box";
+
+                    enlarged.style.transformOrigin =
+                        "center";
+
+                    enlarged.style.filter =
+                        "drop-shadow(0 4px 10px rgba(0,0,0,.85))";
+
+
+                    enlarged.animate(
+
+                        [
+                            {transform:"scale(1)"},
+                            {transform:"scale(1.1)"}
+                        ],
+
+                        {
+                            duration:220,
+                            easing:"cubic-bezier(.2,.75,.2,1)",
+                            fill:"forwards"
+                        }
+
+                    );
+
+
+                    /* 지역별 데이터 */
+
+                    infoLayer.innerHTML = "";
+
+                    txt(infoLayer,0,285,name,{
+
+
+                        "text-anchor":"start",
+
+                        "font-size":18,
+
+                        "font-weight":600,
+
+                        fill:C.ink
+
+                    });
+
+
+                    if(value===null){
+
+                        txt(infoLayer,0,340,
+                            "데이터 미확보",{
+
+                                "text-anchor":"start",
+
+                                "font-size":14,
+
+                                fill:C.muted
+
+                            }
+                        );
+
+                        return;
+
+                    }
+
+
+                    txt(infoLayer,0,360,
+                        `${value.toFixed(1)}분`,{
+
+                            "text-anchor":"start",
+
+                            "font-size":46,
+
+                            "font-weight":700,
+
+                            fill:color
+
+                        }
+                    );
+
+
+                 
+
+                }
+            );
+
+
+            hitArea.addEventListener(
+                "pointerleave",()=>{
+
+                    if(activeRegion===region){
+
+                        resetHover();
+
+                    }
+
+                }
+            );
+
+        });
+
+
+        /* 지도에서 벗어나면 초기화 */
+
+        hitLayer.addEventListener(
+            "pointerleave",resetHover
+        );
+
+
+        /* 범례 */
+
+      const legend = [
+    [C.blue1,"<40"],
+    [C.blue2,"40–43"],
+    [C.cyan,"43–47"],
+    [C.green,"47–53"],
+    [C.yellow,"53–65"],
+    [C.orange,"65–72"],
+    [C.pink,"72+"]
+];
+
+
+       drawHorizontalLegend(g,legend);
+
+txt(g,740,610,
+
+            "2020 인구주택총조사 · 통근·통학 평균 · 왕복 환산",{
+
+                "text-anchor":"middle",
+
+                "font-size":8,
+
+                fill:C.muted
+
+            }
+
+        );
+
+
+    }).catch(error=>{
+
+        console.error(error);
+
+        if(!g.isConnected) return;
+
+        loading.textContent =
+            "지도를 불러오지 못했습니다.";
+
+    });
+
+}
+
+
+function renderStudentCovid(){
+
+    const g = el("g");
+
+    const data = [
+        {year:2019,minutes:activePersona.minutes},
+        {year:2020,minutes:null},
+        {year:2021,minutes:null},
+        {year:2022,minutes:activePersona.minutes}
+    ];
+
+    data.forEach((d,i)=>{
+
+        const x = 365+i*165;
+        const y = 345;
+
+        el("circle",{
+            cx:x,
+            cy:y,
+            r:d.minutes===null
+                ?8
+                :Math.sqrt(d.minutes/150)*90,
+            fill:d.minutes===null
+                ?"#444444"
+                :colorForMinutes(d.minutes)
+        },g);
+
+        txt(g,x,
+            d.minutes===null?y-25:y+6,
+            d.minutes===null
+                ?"비대면 수업"
+                :`${d.minutes}분`,{
+            "text-anchor":"middle",
+            "font-size":d.minutes===null?10:18,
+            fill:C.ink
+        });
+
+        txt(g,x,470,d.year,{
+            "text-anchor":"middle",
+            "font-size":15,
+            fill:C.ink
+        });
+
+    });
+
+    el("line",{
+        x1:365,
+        x2:860,
+        y1:495,
+        y2:495,
+        stroke:C.line
+    },g);
+
+    drawSource(
+        g,
+        "가상 인물의 통학 기록 · 비대면 기간의 이동시간 미설정"
+    );
+
+}
+
+
+/* 대학생 전용 장면 연결 */
+
+const renderSceneBeforeUniversity = renderScene;
+
+renderScene = function(index){
+
+    const kind = SCENES[index]?.kind;
+
+   const renderers = {
+    studentAverage:renderStudentAverage,
+    studentRegion:renderStudentRegion,
+    studentCovid:renderStudentCovid,
+    leisureComparison:renderLeisureComparison,
+    commuteMentalHealth:renderCommuteMentalHealth,
+    commuteSatisfaction:renderCommuteSatisfaction,
+    conclusion:renderConclusion
+};
+
+    const renderer = renderers[kind];
+
+    if(!renderer){
+        renderSceneBeforeUniversity(index);
+        return;
+    }
+
+    clearViz();
+    stopMedia();
+    setSceneState(index);
+
+    renderer();
+
+    svg.classList.remove("data-enter");
+
+    void svg.getBoundingClientRect();
+
+    svg.classList.add("data-enter");
+
+};
+
+
+/* =====================================
+   09 / LEISURE COMPARISON
+===================================== */
+function renderLeisureComparison(){
+
+    const g = el("g");
+
+    const items = [
+        {name:"노르웨이",value:354,x:465,color:C.green},
+        {name:"대한민국",value:258,x:735,color:C.orange}
+    ];
+
+    const start = performance.now();
+
+    items.forEach(d=>{
+
+        const radius = Math.sqrt(d.value/354)*105;
+
+        const circle = el("circle",{
+            cx:d.x,
+            cy:310,
+            r:0,
+            fill:d.color
+        },g);
+
+        txt(g,d.x,292,d.name,{
+            "text-anchor":"middle",
+            "font-size":14,
+            fill:"#222222"
+        });
+
+        const number = txt(g,d.x,330,"0분",{
+            "text-anchor":"middle",
+            "font-size":32,
+            "font-weight":700,
+            fill:"#222222"
+        });
+
+        function animate(now){
+
+            if(!g.isConnected) return;
+
+            const p = Math.min(
+    (now-start)/(d.value*10),1
+);
+
+            circle.setAttribute(
+                "r",radius*Math.sqrt(p)
+            );
+
+            number.textContent =
+                Math.round(d.value*p)+"분";
+
+            if(p<1){
+                requestAnimationFrame(animate);
+            }
+
+        }
+
+        requestAnimationFrame(animate);
+
+    });
+
+    const message = txt(g,600,480,"",{
+        "text-anchor":"middle",
+        "font-size":32,
+        "font-weight":700,
+        fill:C.ink
+    });
+
+    el("tspan",{fill:C.ink},message)
+        .textContent = "노르웨이보다 ";
+
+    el("tspan",{fill:C.orange},message)
+        .textContent = "96분";
+
+    el("tspan",{fill:C.ink},message)
+        .textContent = " 부족한 여가시간";
+
+    txt(g,600,520,
+        "그렇다면 긴 통근시간은 우리의 일상과 어떤 관계가 있을까요?",{
+            "text-anchor":"middle",
+            "font-size":13,
+            fill:"#cccccc"
+        }
+    );
+
+    txt(g,600,560,
+        "OECD Time Use Database · 하루 여가시간 · 국가별 조사연도 상이",{
+            "text-anchor":"middle",
+            "font-size":9,
+            fill:C.muted
+        }
+    );
+
+}
+
+
+/* =====================================
+   10 / COMMUTE & MENTAL HEALTH
+===================================== */
+function renderCommuteMentalHealth(){
+
+    const g = el("g");
+
+    const data = [
+        {label:"30분 이하",values:[1,1,1]},
+        {label:"30–60분",values:[1.06,1.17,1.09]},
+        {label:"60–120분",values:[1.23,1.43,1.32]},
+        {label:"120분 초과",values:[1.31,1.89,1.51]}
+    ];
+
+    const categories = [
+        {name:"우울감",color:C.yellow},
+        {name:"불안감",color:C.pink},
+        {name:"피로",color:C.orange}
+    ];
+
+    let selectedIndex = 0;
+
+    const buttonLayer = leftAlignedGroup(g);
+    const bubbleLayer = el("g",{},g);
+    const messageLayer = el("g",{},g);
+
+    const bubbles = [];
+
+    categories.forEach((d,i)=>{
+
+        const x = 475+i*255;
+        const y = 320;
+
+        const circle = el("circle",{
+            cx:x,
+            cy:y,
+            r:50,
+            fill:d.color
+        },bubbleLayer);
+
+        circle.style.transition = "r .35s ease-out";
+
+        txt(bubbleLayer,x,y-15,d.name,{
+            "text-anchor":"middle",
+            "font-size":16,
+            "font-weight":600,
+            fill:"#222222"
+        });
+
+        const label = txt(
+            bubbleLayer,x,y+22,"1.00배",{
+                "text-anchor":"middle",
+                "font-size":28,
+                "font-weight":700,
+                fill:"#222222"
+            }
+        );
+
+        bubbles.push({circle,label});
+
+    });
+
+    function update(){
+
+        buttonLayer.innerHTML = "";
+        messageLayer.innerHTML = "";
+
+        txt(buttonLayer,0,230,
+            "하루 왕복 통근시간",{
+                "font-size":12,
+                fill:C.muted
+            });
+
+        data.forEach((d,i)=>{
+
+            const x = 0;
+const y = 250+i*48;
+
+            const button = el("g",{
+                cursor:"pointer"
+            },buttonLayer);
+
+            el("rect",{
+                x:x,
+                y:y,
+                width:190,
+                height:36,
+                rx:18,
+                fill:i===selectedIndex
+                    ?"#ffffff":"#111111",
+                stroke:"#666666"
+            },button);
+
+            txt(button,x+95,y+23,d.label,{
+                "text-anchor":"middle",
+                "font-size":11,
+                "font-weight":600,
+                fill:i===selectedIndex
+                    ?"#000000":"#ffffff",
+                "pointer-events":"none"
+            });
+
+            button.addEventListener("click",event=>{
+                event.stopPropagation();
+                selectedIndex = i;
+                update();
+            });
+
+        });
+
+        const values = data[selectedIndex].values;
+
+        bubbles.forEach((b,i)=>{
+
+            b.circle.setAttribute(
+                "r",
+                50+(values[i]-1)*90
+            );
+
+            b.label.textContent =
+                `${values[i].toFixed(2)}배`;
+
+        });
+
+       txt(messageLayer,730,500,
+    "왕복 30분 이하 통근자 대비 불안감 오즈",{
+        "text-anchor":"middle",
+        "font-size":12,
+        fill:C.muted
+    });
+
+        txt(messageLayer,730,545,
+            `+${Math.round((values[1]-1)*100)}%`,{
+                "text-anchor":"middle",
+                "font-size":38,
+                "font-weight":700,
+                fill:C.pink
+            });
+
+    }
+
+    update();
+
+    txt(g,730,580,
+        "제6차 근로환경조사(2020–2021) · 근로자 37,758명 · AOEM(2023), Table 3",{
+            "text-anchor":"middle",
+            "font-size":8,
+            fill:C.muted
+        });
+
+}
+/* =====================================
+   11 / LIFE SATISFACTION
+===================================== */
+
+function renderCommuteSatisfaction(){
+
+    const g = el("g");
+
+    const data = [
+        {name:"30분 미만",value:61.3,color:C.cyan},
+        {name:"30–60분",value:59.9,color:C.yellow},
+        {name:"60분 이상",value:55.3,color:C.pink}
+    ];
+
+    let selectedIndex = 0;
+
+    const buttonLayer = leftAlignedGroup(g);
+    const dotLayer = el("g",{},g);
+    const infoLayer = el("g",{},g);
+
+    const dots = [];
+
+    for(let i=0;i<100;i++){
+
+        const x = 405+(i%20)*29;
+const y = 220+Math.floor(i/20)*37;
+
+        const dot = el("circle",{
+            cx:x,
+            cy:y,
+            r:12,
+            fill:"#292929"
+        },dotLayer);
+
+        dot.style.transition = "fill .35s ease";
+
+        dots.push(dot);
+
+    }
+
+    function update(){
+
+        buttonLayer.innerHTML = "";
+        infoLayer.innerHTML = "";
+
+        const current = data[selectedIndex];
+
+        txt(buttonLayer,0,230,
+            "편도 통근시간",{
+                "font-size":12,
+                fill:C.muted
+            });
+
+        data.forEach((d,i)=>{
+
+            const x = 0;
+            const y = 250+i*48;
+
+            const button = el("g",{
+                cursor:"pointer"
+            },buttonLayer);
+
+            el("rect",{
+                x:x,
+                y:y,
+                width:190,
+                height:36,
+                rx:18,
+                fill:i===selectedIndex
+                    ?"#ffffff":"#111111",
+                stroke:"#666666"
+            },button);
+
+            txt(button,x+95,y+23,d.name,{
+                "text-anchor":"middle",
+                "font-size":11,
+                "font-weight":600,
+                fill:i===selectedIndex
+                    ?"#000000":"#ffffff",
+                "pointer-events":"none"
+            });
+
+            button.addEventListener("click",event=>{
+                event.stopPropagation();
+                selectedIndex = i;
+                update();
+            });
+
+        });
+
+        dots.forEach((dot,i)=>{
+
+            dot.setAttribute(
+                "fill",
+                i<Math.round(current.value)
+                    ?current.color
+                    :"#292929"
+            );
+
+        });
+
+        el("circle",{
+    cx:1040,
+    cy:275,
+    r:5,
+    fill:current.color
+},infoLayer);
+
+txt(infoLayer,1055,279,"만족 응답",{
+    "font-size":10,
+    fill:C.muted
+});
+
+el("circle",{
+    cx:1040,
+    cy:315,
+    r:5,
+    fill:"#292929"
+},infoLayer);
+
+txt(infoLayer,1055,319,"그 외 응답",{
+    "font-size":10,
+    fill:C.muted
+});
+       txt(infoLayer,680,420,
+    "삶에 만족한다고 응답한 비율",{
+        "text-anchor":"middle",
+        "font-size":11,
+        fill:C.muted
+    });
+
+txt(infoLayer,680,480,
+    `${current.value.toFixed(1)}%`,{
+        "text-anchor":"middle",
+        "font-size":38,
+        "font-weight":700,
+        fill:current.color
+    });
+
+if(selectedIndex>0){
+
+    const diff = 61.3-current.value;
+
+    txt(infoLayer,680,520,
+        `30분 미만 통근자 대비 ${diff.toFixed(1)}%p 감소`,{
+            "text-anchor":"middle",
+            "font-size":10,
+                        fill:"#cccccc"
+        });
+
+    }
+
+    }
+
+    update();
+
+    txt(g,730,600,
+        "2025년 부·울·경 사회조사 · 편도 통근시간 기준 · 100명 기준으로 환산한 비율",{
+            "text-anchor":"middle",
+            "font-size":8,
+            fill:C.muted
+        });
+
+}
+
+/* =====================================
+   12 / CONCLUSION
+===================================== */
+
+function renderConclusion(){
+
+    const g = el("g");
+
+    g.setAttribute("id","endingCredit");
+
+    el("image",{
+        href:"assets/ending.jpg",
+        x:-150,
+        y:-150,
+        width:1500,
+        height:1000,
+        preserveAspectRatio:"xMidYMid slice",
+        "pointer-events":"none"
+    },g);
+
+    const lines = [
+        "8년 동안 서연 씨의 이동환경은 달라졌고, 그에 따라 일상도 변화했습니다.",
+        "그러나 여전히 많은 한국의 학생과 직장인들은",
+        "하루의 상당 부분을 출퇴근에 사용하고 있습니다.",
+        "",
+        "긴 통근시간은 개인의 이동수단 선택을 넘어,",
+        "주거와 일자리, 교통환경이 맞물린 사회적 문제입니다."
+    ];
+
+    lines.forEach((line,i)=>{
+        txt(g,600,270+i*22,line,{
+            "text-anchor":"middle",
+            "font-size":10,
+            "font-weight":400,
+            fill:"#ffffff"
+        });
+    });
+
+
+
+    const restart = el("g",{
+        cursor:"pointer"
+    },g);
+
+    el("rect",{
+        x:505,
+        y:455,
+        width:190,
+        height:42,
+        rx:21,
+        fill:"#ffffff"
+    },restart);
+
+    txt(restart,600,482,
+        "↻ 처음부터 다시 보기",{
+            "text-anchor":"middle",
+            "font-size":8,
+            "font-weight":600,
+            fill:"#000000",
+            "pointer-events":"none"
+        });
+
+    restart.addEventListener("click",event=>{
+        event.stopPropagation();
+        startPersona("jimin");
+    });
+
+}
+
+/* 화면 좌우 클릭으로 페이지 이동 */
+
+stage.addEventListener("click", event => {
+
+    if(!activePersona) return;
+
+    if(!byId("personaPicker").hidden) return;
+
+    if(event.defaultPrevented) return;
+
+    // 기존 인터랙션 영역 제외
+    if(event.target.closest(
+        "button, input, a, select, " +
+        "#storyNav, #networkControls, " +
+        "#soundTools, #comparePanel, " +
+        "#personaEnding, .crowd-marker, " +
+        "circle, path, rect, [cursor='pointer'], " +
+        "[pointer-events='fill']"
+    )) return;
+
+    const bounds = stage.getBoundingClientRect();
+
+    const x = event.clientX - bounds.left;
+
+    if(x < bounds.width / 2){
+
+        previousScene();
+
+    }else{
+
+        nextScene();
+
+    }
+
+});
+
+
+buildPersonaPicker();
+
+openPersonaPicker();
+
+})();
+
+</script>
+<script>
+
+</script>
+</body>
+</html>
